@@ -10,7 +10,7 @@ export const initPhysics = (): Promise<void> => RAPIER.init();
 
 export type Fx = { kind: 'dust' | 'hit' | 'crack' | 'land' | 'release' | 'snap' | 'burn' | 'splash' | 'shatter'; x: number; y: number; z: number; size: number; dir?: V3; color?: number };
 interface Body { rb: RAPIER.RigidBody; blocks: number[]; v: V3; w: V3; quiet: number; was: { t: V3; q: [number, number, number, number] } | null }
-export interface Shot { rb: RAPIER.RigidBody; mass: number; r: number; ammo: Ammo; bolt: boolean; k: number; v: V3; age: number; hits: number; path: number[]; done: boolean; practice: boolean; was: V3 }
+export interface Shot { rb: RAPIER.RigidBody; mass: number; r: number; ammo: Ammo; bolt: boolean; k: number; v: V3; age: number; hits: number; path: number[]; done: boolean; practice: boolean; was: V3; /** First contact of any kind, and the first castle block touched. */ landed: V3 | null; struck: number; bounced: boolean }
 export interface Place { x: number; y: number; z: number; yaw: number }
 
 /** Blows are stronger than life: real castles took weeks. */
@@ -172,7 +172,7 @@ export class Siege {
     const d = (bolt ? RAPIER.ColliderDesc.ball(r) : RAPIER.ColliderDesc.ball(r)).setMass(mass).setFriction(0.7).setRestitution(0.12).setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(200);
     d.setCollisionGroups(0x0002fffb);
     if (practice) d.setMass(1.5);
-    const c = this.world.createCollider(d, rb), s: Shot = { rb, mass, r, ammo, bolt, k: dragFactor(mass, ammo.density, bolt), v, age: 0, hits: 0, path: [...p], done: false, practice, was: p };
+    const c = this.world.createCollider(d, rb), s: Shot = { rb, mass, r, ammo, bolt, k: dragFactor(mass, ammo.density, bolt), v, age: 0, hits: 0, path: [...p], done: false, practice, was: p, landed: null, struck: -1, bounced: false };
     this.shotHandle.set(c.handle, s); this.shots.push(s); this.fx.push({ kind: 'release', x: p[0], y: p[1], z: p[2], size: mass / 100 }); return s;
   }
 
@@ -270,7 +270,7 @@ export class Siege {
   private velAt(id: number): V3 { const o = this.owner[id]; if (o < 0) return [0, 0, 0]; const B = this.bodies[o]; if (!B) return [0, 0, 0]; const p = this.pose(id)!.p, t = B.rb.translation(), r = [p[0] - t.x, p[1] - t.y, p[2] - t.z], w = B.w; return [B.v[0] + w[1] * r[2] - w[2] * r[1], B.v[1] + w[2] * r[0] - w[0] * r[2], B.v[2] + w[0] * r[1] - w[1] * r[0]]; }
 
   private shotHit(s: Shot, id: number | undefined): void {
-    const v = s.v, sp = Math.hypot(...v), p = s.rb.translation(), first = s.hits === 0; if (sp < 3) return; s.hits++;
+    const v = s.v, sp = Math.hypot(...v), p = s.rb.translation(), first = s.hits === 0; if (sp < 3) return; s.hits++; if (first) s.landed = [p.x, p.y, p.z]; if (s.struck < 0 && id !== undefined && !this.castle.blocks[id].fixed) { s.struck = id; s.bounced = !first; }
     if (first) { s.rb.setAngularDamping(3); s.rb.setLinearDamping(0.35); }
     if (first || sp > 8) this.fx.push({ kind: 'hit', x: p.x, y: p.y, z: p.z, size: Math.min(2.5, s.mass * sp * sp / 50000 + 0.4), dir: [-v[0] / sp, 0.4, -v[2] / sp] });
     if (id === undefined || this.owner[id] === -2 || s.practice) { if (s.ammo.fire && first && !s.practice) this.douse(s, p); return; }

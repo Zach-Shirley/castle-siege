@@ -1,5 +1,6 @@
 // Draws a siege engine straight from its simulated timbers, so what bends on screen is what bends in the sums.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Engine } from '../sim/engines.ts';
 import { AMMO, radiusOf } from '../sim/engines.ts';
 import type { Place } from '../sim/world.ts';
@@ -30,6 +31,21 @@ export function ammoMesh(id: string, mass: number, bolt: boolean): THREE.Object3
   }
   const r = radiusOf(mass, AMMO[id].density), geo = new THREE.IcosahedronGeometry(r, 3), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, k = 1 + 0.05 * Math.sin(x * 6 + 1) * Math.cos(y * 5 + z * 4) + (id === 'rubble' ? 0.1 * Math.sin(x * 13) * Math.sin(y * 12 + z * 11) : 0); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: ammoColor[id], roughness: id === 'iron' ? 0.5 : 0.95, metalness: id === 'iron' ? 0.4 : 0, emissive: id === 'fire' ? 0xff4a08 : 0, emissiveIntensity: 1.4 })); m.castShadow = true; return m;
+}
+
+/** One of the crew: boots, hose, belted tunic, hood or iron cap, and arms that move. Faces +x. */
+const clothMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+function figure(i: number): THREE.Group {
+  const tunic = [0x7c2f2f, 0x5d6048, 0x6f5a3c, 0x45546a, 0x7a4a2c][i % 5], hose = [0x3a332c, 0x4a3a30, 0x2f3236, 0x43382c, 0x352c2c][i % 5], skin = [0xc4936e, 0x9a6a48, 0xb98261, 0x7a5238, 0xcf9f7c][i % 5], hat = [0x6c6a6b, 0x4b2a28, 0x6c6a6b, 0x3f4a3a, 0x3b3028][i % 5], iron = i % 2 === 0;
+  const parts: THREE.BufferGeometry[] = [], add = (g0: THREE.BufferGeometry, color: number, x = 0, y = 0, z = 0, rx = 0, rz = 0, into = parts): void => { const g = g0.index ? g0.toNonIndexed() : g0; g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); g.deleteAttribute('uv'); const c = new THREE.Color(color), a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) { a[k] = c.r; a[k + 1] = c.g; a[k + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); into.push(g); };
+  const lathe = (p: [number, number][]): THREE.BufferGeometry => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), 14); g.scale(0.78, 1, 1); return g; };
+  for (const s of [-1, 1]) { const st = s * (i % 2 ? 0.05 : -0.07); add(new THREE.CapsuleGeometry(0.075, 0.6, 4, 8), hose, st, 0.46, s * 0.11); add(new THREE.BoxGeometry(0.27, 0.1, 0.12), 0x2b2019, st + 0.05, 0.05, s * 0.11); }
+  add(lathe([[0.25, 0.62], [0.235, 0.8], [0.185, 1.0], [0.215, 1.22], [0.225, 1.34], [0.15, 1.44], [0.07, 1.49], [0.06, 1.56]]), tunic); add(lathe([[0.2, 0.97], [0.207, 0.985], [0.207, 1.03], [0.196, 1.045]]), 0x2e2017);
+  add(new THREE.SphereGeometry(0.115, 14, 12), skin, 0.01, 1.64); add(new THREE.ConeGeometry(0.022, 0.05, 6), skin, 0.125, 1.63, 0, 0, -1.57);
+  if (iron) { add(new THREE.SphereGeometry(0.13, 14, 8, 0, 6.2832, 0, 1.5), hat, 0, 1.67); add(new THREE.CylinderGeometry(0.19, 0.2, 0.018, 16), hat, 0, 1.675); } else { add(new THREE.SphereGeometry(0.145, 14, 10, 0, 6.2832, 0, 1.75), hat, -0.03, 1.655, 0, 0, 0.45); add(lathe([[0.2, 1.4], [0.15, 1.5], [0.1, 1.56]]), hat); }
+  const m = (p: THREE.BufferGeometry[]): THREE.Mesh => { const q = new THREE.Mesh(mergeGeometries(p), clothMat); q.castShadow = true; for (const x of p) x.dispose(); return q; }, g = new THREE.Group(); g.add(m(parts));
+  for (const s of [-1, 1]) { const a: THREE.BufferGeometry[] = []; add(new THREE.CapsuleGeometry(0.062, 0.24, 4, 8), tunic, 0, -0.16, 0, 0, 0, a); add(new THREE.CapsuleGeometry(0.048, 0.2, 4, 8), tunic, 0.06, -0.41, 0, 0, 0.45, a); add(new THREE.SphereGeometry(0.052, 8, 6), skin, 0.13, -0.55, 0, 0, 0, a); const arm = m(a); arm.name = 'arm'; arm.position.set(0, 1.37, s * 0.24); g.add(arm); }
+  const k = 0.96 + (i * 37 % 10) / 90; g.scale.setScalar(k); return g;
 }
 
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
@@ -66,9 +82,8 @@ export class Machine {
     this.people(); this.group.add(this.crew); this.update(0, 1);
   }
   private people(): void {
-    const e = this.engine, prof = [[0, 0], [0.3, 0], [0.27, 0.35], [0.2, 0.85], [0.23, 1.2], [0.12, 1.42], [0, 1.46]].map(p => new THREE.Vector2(p[0], p[1])), body = new THREE.LatheGeometry(prof, 12), head = new THREE.SphereGeometry(0.135, 12, 10), hood = new THREE.SphereGeometry(0.17, 12, 8, 0, 6.3, 0, 1.75), arm = new THREE.CapsuleGeometry(0.055, 0.5, 4, 8), skin = new THREE.MeshStandardMaterial({ color: 0xb98a66, roughness: 0.9 });
-    const z0 = e.type === 'trebuchet' ? 1.1 + 0.12 * e.params.long + e.params.height * 0.35 + 1.4 : 3, back = e.type === 'ram' ? -3 : -4.5, spots: [number, number][] = [[back, z0], [back - 1.3, z0 + 0.8], [back + 2.2, -z0], [back - 0.4, -z0 - 0.9], [1.2, z0 + 1]];
-    spots.forEach(([x, z], i) => { const g = new THREE.Group(), cloth = new THREE.MeshStandardMaterial({ color: [0x74403c, 0x5a5346, 0x6b6148, 0x6b3a38, 0x4d585c][i], roughness: 1 }), b = new THREE.Mesh(body, cloth), h = new THREE.Mesh(head, skin), k = new THREE.Mesh(hood, new THREE.MeshStandardMaterial({ color: [0x4a4038, 0x74403c, 0x433f3a, 0x5a5346, 0x6b3a38][i], roughness: 1 })); h.position.y = 1.58; k.position.set(-0.02, 1.61, 0); k.rotation.z = 0.35; g.add(b, h, k); for (const s of [-1, 1]) { const a = new THREE.Mesh(arm, cloth); a.position.set(0.06, 1.02, s * 0.25); a.rotation.x = s * -0.22; a.name = 'arm'; g.add(a); } g.traverse(o => { o.castShadow = true; }); g.position.set(x, 0, z); g.rotation.y = Math.atan2(z, -x) * 0 + (z > 0 ? 0.7 : -0.7); this.crewHome.push(g.position.clone()); this.crew.add(g); });
+    const e = this.engine, z0 = e.type === 'trebuchet' ? 1.1 + 0.12 * e.params.long + e.params.height * 0.35 + 1.4 : 3, back = e.type === 'ram' ? -3 : -4.5, spots: [number, number][] = [[back, z0], [back - 1.3, z0 + 0.8], [back + 2.2, -z0], [back - 0.4, -z0 - 0.9], [1.2, z0 + 1]];
+    spots.forEach(([x, z], i) => { const g = figure(i); g.position.set(x, 0, z); g.rotation.y = z > 0 ? 0.7 : -0.7; this.crewHome.push(g.position.clone()); this.crew.add(g); });
   }
   place(p: Place): void { this.group.position.set(p.x, p.y, p.z); this.group.rotation.y = p.yaw; }
   /** Call before stepping the simulation, so drawing can blend between steps. */
@@ -96,7 +111,7 @@ export class Machine {
     for (const w of this.wheels) { this.node(w.n, this.A); w.m.position.set(this.A.x, 0.5, this.A.z + Math.sign(this.A.z) * (e.params.timber * 0.5 + 0.14)); }
     if (this.log) { const L = (e as unknown as { log: number[] }).log; this.node(L[0], this.A); this.node(L[1], this.B); this.log.position.copy(this.A).add(this.B).multiplyScalar(0.5).add(this.H.set(0.4, 0, 0)); this.log.quaternion.setFromUnitVectors(X, this.D.copy(this.B).sub(this.A).normalize()); }
     const has = e.shotNode >= 0 && !e.released && e.type !== 'ram'; this.ball.visible = has; if (has) { this.node(e.shotNode, this.ball.position); if (e.type === 'mangonel') this.ball.position.y += 0.28; if (e.type === 'ballista') this.ball.rotation.z = e.params.elev * Math.PI / 180; }
-    this.crew.children.forEach((g, i) => { const hop = this.cheer > 0 ? Math.abs(Math.sin(this.t * 7 + i * 1.3)) * 0.35 : 0; g.position.y = hop; g.rotation.x = Math.sin(this.t * 1.1 + i) * 0.015; for (const a of g.children) if (a.name === 'arm') { const s = Math.sign(a.position.z); a.rotation.x = this.cheer > 0 ? s * 2.6 : s * -0.22; a.position.y = this.cheer > 0 ? 1.5 : 1.02; } }); if (this.cheer > 0) this.cheer -= dt;
+    this.crew.children.forEach((g, i) => { const up = this.cheer > 0, b = this.t * 1.3 + i * 2.1; g.position.y = up ? Math.abs(Math.sin(this.t * 7 + i * 1.3)) * 0.32 : 0; g.rotation.z = up ? 0 : -0.05 + Math.sin(b * 0.6) * 0.03; for (const a of g.children) if (a.name === 'arm') { const s = Math.sign(a.position.z); a.rotation.x = up ? s * -0.35 : s * -0.12; a.rotation.z = up ? 2.7 + Math.sin(this.t * 9 + i) * 0.25 : i % 3 === 0 ? 1.15 + Math.sin(b) * 0.06 : i % 3 === 1 ? 0.15 + Math.sin(b) * 0.08 : s > 0 ? 1.9 : 0.2; } }); if (this.cheer > 0) this.cheer -= dt;
   }
   dispose(): void { this.group.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); (m.material as THREE.Material | undefined)?.dispose?.(); }); this.wood.dispose(); this.rope.dispose(); this.band.dispose(); }
 }

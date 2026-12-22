@@ -32,9 +32,9 @@ const banner = (text = 'Bring down the banner'): Goal => ({ kind: 'banner', tag:
 const roof = (c: Castle, x0: number, x1: number, z0: number, z1: number, y: number, h: number): void => { const n = Math.round((x1 - x0) / 2), m = (z0 + z1) / 2; for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n; c.hexa([[a, y, z1], [b, y, z1], [b, y, z0], [a, y, z0], [a, y + h, m + 0.15], [b, y + h, m + 0.15], [b, y + h, m - 0.15], [a, y + h, m - 0.15]], 'slate'); } };
 
 export const LEVELS: Level[] = [
-  { id: 'watch', name: 'The Watchtower', ask: 'Can you land a stone where you want it?', hint: 'Take a test shot, then change the release hook or walk the engine nearer.', sky: 'dawn',
+  { id: 'watch', name: 'The Watchtower', ask: 'Can you land a stone where you want it?', hint: 'Take a test shot, then move Distance until the dotted path meets the foot of the tower.', sky: 'dawn',
     build: c => { base(c); tower(c, 0, 0, 4.4, 4.4, 0, 12, 0.9, {}); cap(c, 0, 0, 4.4, 4.4, 12); c.wall(-1, 5, -1, 13, 0, 2, 1, { mat: 'rubble' }); c.wall(-1, -13, -1, -5, 0, 2, 1, { mat: 'rubble' }); },
-    goals: [banner()], engines: ['trebuchet'], ammo: ['granite'], budget: 450, shots: 8, dist: [55, 150], side: 5, start: { engine: 'trebuchet', dist: 100 }, par: { shots: 3, cost: 380 } },
+    goals: [banner()], engines: ['trebuchet'], ammo: ['granite'], budget: 450, shots: 8, dist: [55, 150], side: 5, start: { engine: 'trebuchet', dist: 129 }, par: { shots: 3, cost: 380 } },
 
   { id: 'palisade', name: 'Palisade', ask: 'What is timber afraid of?', hint: 'Stone bounces off springy timber. Try a fire pot, then wait.', sky: 'gold',
     build: c => { base(c); for (const z of [-3.2, 3.2]) for (const x of [-3.2, 3.2]) for (let y = 0; y < 3; y++) c.box(x - 0.3, y * 2.4, z - 0.3, 0.6, 2.4, 0.6, 'timber');

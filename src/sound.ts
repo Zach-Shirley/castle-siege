@@ -18,7 +18,7 @@ export class Sound {
   }
   tap(): void { this.burst(0.09, 2200, 700, 0.045, 0, 'bandpass', 1.4); }
   tick(): void { const n = performance.now(); if (n - (this.heard.get('tick') ?? 0) < 45) return; this.heard.set('tick', n); this.burst(0.05, 900, 420, 0.05, 0, 'bandpass', 3); }
-  loose(kind: string): void { this.burst(0.3, 700, 200, 0.12, 90); this.burst(0.22, 260, 900, kind === 'trebuchet' ? 1.1 : 0.35, 0, 'bandpass', 1.1, 0.12); for (let i = 0; i < 4; i++) this.burst(0.09, 480 + i * 60, 240, 0.11, 0, 'bandpass', 9, i * 0.13); }
+  loose(kind: string): void { this.burst(0.6, 700, 200, 0.16, 84); this.burst(0.42, 260, 900, kind === 'trebuchet' ? 1.1 : 0.35, 0, 'bandpass', 1.1, 0.12); for (let i = 0; i < 4; i++) this.burst(0.09, 480 + i * 60, 240, 0.11, 0, 'bandpass', 9, i * 0.13); }
   win(): void { for (let i = 0; i < 3; i++) { this.burst(0.5, 300, 80, 0.5, 74, 'lowpass', 0.7, i * 0.24); } for (let i = 0; i < 12; i++) this.burst(0.1, 1500 + Math.random() * 900, 800, 0.09, 0, 'bandpass', 2, 0.7 + Math.random() * 1.1); }
   lose(): void { this.burst(0.4, 220, 50, 1, 52); }
   fx(f: Fx, far: number, rate: number): void {
