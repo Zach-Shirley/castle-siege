@@ -10,8 +10,9 @@ Status: playable and still being improved.
 
 ## What is in it
 
-- **18 castles**, each asking a different question: what holds up an arch, what a buttress does, which way a tower falls, what the least is that works.
-- **Four engines** with real parts to tune: arm, counterweight, hanger, sling, release hook, bracing, timber thickness, rope twist, ammunition. A bad design wobbles, throws short or snaps.
+- **Five regions**, each with its own ground, stone, light and weather: the Barley Marches, snowbound Whitefell, the drowned Saltmere, the canyon of the Red Cut and the volcanic Cinderlands.
+- **18 castles**, each with its own shape and purpose and each asking a different question: what holds up an arch, what a buttress does, which way a tower falls, what the least is that works.
+- **Four engines** with real parts to tune: arm, counterweight, hanger, sling, release hook, bracing, timber thickness, rope twist, ammunition. A bad design wobbles, throws short or snaps. A crew works each one: calling the shot, pulling the pin, manning the winch.
 - **Test shots** that cost nothing and leave a traced path. The path moves with the engine, so you aim by sliding it onto the target.
 - **A stress view** that shows which stones are working hardest, **slow motion**, and a **comparison table** for every design you have tested.
 - **Sandbox**: any castle, any engine, no budget.
