@@ -15,7 +15,7 @@ Status: playable and still being improved.
 - **Test shots** that cost nothing and leave a traced path. The path moves with the engine, so you aim by sliding it onto the target.
 - **A stress view** that shows which stones are working hardest, **slow motion**, and a **comparison table** for every design you have tested.
 - **Sandbox**: any castle, any engine, no budget.
-- **Build a castle** from ten kinds of parts with a fixed purse, then hold out against ten shots, or attack it yourself.
+- **Build a castle** from ten kinds of parts with a fixed purse, then hold out against ten shots, attack it yourself, or copy a link so a friend can.
 
 ## How to play
 
