@@ -24,7 +24,14 @@ export class View {
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; if (this.siege && this.level) { const s = this.siege, l = this.level, e = this.engineNow, a = this.ammoNow; this.load(l, s); if (e) this.setMachine(e, a); } });
     this.resize();
   }
-  resize(): void { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, cap = this.low ? 1.5 : 2, area = w * h, dpr = Math.min(devicePixelRatio || 1, cap, Math.sqrt((this.low ? 1.5e6 : 3.2e6) / area)); if (w === this.w && h === this.h && this.gl.getPixelRatio() === dpr) return; this.w = w; this.h = h; this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); this.cam.aspect = w / h; for (const t of this.traces) (t.line.material as LineMaterial).resolution.set(w, h); }
+  /** Falls in steps when the picture cannot keep up, so slow graphics cards get a softer image instead of a jerky one. */
+  sharp = 1; private span = 0; private count = 0; private before = 0; private settled = false; paces: number[] = [];
+  private pace(dt: number): void {
+    if (this.settled || dt > 0.09) return; this.span += dt; this.count++; if (this.span < 2.5) return; const gap = this.span / this.count; this.span = this.count = 0; this.paces.push(gap); if (this.paces.length < 2) return; // still warming up
+    if (this.before && gap > this.before * 0.93) { this.sharp = Math.min(1, this.sharp + 0.14); this.settled = true; return; } // it did not help: put it back
+    if (gap > 0.0215 && this.sharp > 0.6) { this.before = gap; this.sharp = Math.max(0.6, this.sharp - 0.14); } else this.before = 0;
+  }
+  resize(): void { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, cap = this.low ? 1.5 : 2, area = w * h, dpr = Math.round(Math.max(0.6, Math.min(devicePixelRatio || 1, cap, Math.sqrt((this.low ? 1.5e6 : 3.2e6) / area)) * this.sharp) * 100) / 100; if (w === this.w && h === this.h && this.gl.getPixelRatio() === dpr) return; this.w = w; this.h = h; this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); this.cam.aspect = w / h; for (const t of this.traces) (t.line.material as LineMaterial).resolution.set(w, h); }
   /** Shift the picture so panels do not sit on top of the action. */
   private offset(): void { const l = this.inset.left - this.inset.right, b = this.inset.bottom - (this.inset.top ?? 0); this.cam.setViewOffset(this.w, this.h, -l / 2, b / 2, this.w, this.h); }
   load(level: Level, siege: Siege): void {
@@ -67,7 +74,7 @@ export class View {
   /** Called just before each physics step. */
   snapshot(): void { this.machine?.snapshot(); }
   render(dt: number, simDt: number, alpha: number): void {
-    const s = this.siege, st = this.stage; if (!s || !st || this.lost) return; this.frame++; this.resize();
+    const s = this.siege, st = this.stage; if (!s || !st || this.lost) return; this.frame++; this.pace(dt); this.resize();
     for (const f of s.fx) { this.dust!.emit(f); } s.fx.length = 0;
     this.masonry!.update(simDt, alpha); this.machine?.update(simDt, alpha); this.dust!.update(simDt, this.gl.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(this.cam.fov * Math.PI / 360))); st.update(simDt, this.cam.position);
     for (const q of s.shots) { let m = this.shots.get(q); if (!m) { m = ammoMesh(q.ammo.id, q.mass, q.bolt); this.shots.set(q, m); st.scene.add(m); } if (!q.rb.isEnabled()) { m.visible = false; continue; } const t = q.rb.translation(), r = q.rb.rotation(); m.position.set(q.was[0] + (t.x - q.was[0]) * alpha, q.was[1] + (t.y - q.was[1]) * alpha, q.was[2] + (t.z - q.was[2]) * alpha); if (q.done) m.position.set(t.x, t.y, t.z); if (q.bolt && q.hits === 0) m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...q.v).normalize()); else if (!q.bolt) m.quaternion.set(r.x, r.y, r.z, r.w); if (q.practice && q.done) m.visible = false; if (q.ammo.fire && !q.done && this.frame % 2 === 0) this.dust!.emit({ kind: 'burn', x: m.position.x, y: m.position.y - 0.5, z: m.position.z, size: 1 }); }
