@@ -48,7 +48,7 @@ export class View {
     const s = this.siege!, l = this.level!, p = s.place, tall = Math.min(1.25, Math.max(1, 1.05 / Math.max(0.45, this.cam.aspect))), v = l.view ?? { r: 38, h: 13 }, portrait = this.cam.aspect < 0.8 ? 1.45 : 1;
     if (mode === 'castle') return { t: new THREE.Vector3(0, v.h * 0.42, 0), d: v.r * tall * portrait * 1.1, yaw: Math.PI + 0.72, pitch: v.pitch ?? 0.11 };
     if (mode === 'over') { const mid = p.x / 2; return { t: new THREE.Vector3(mid, 3, p.z / 2), d: Math.max(46, Math.abs(p.x) * 1.02) * tall * portrait, yaw: Math.PI / 2 - 0.25, pitch: 0.5 }; }
-    const big = s.engine?.type === 'trebuchet' ? 1 : s.engine?.type === 'ram' ? 0.85 : 0.6; return { t: new THREE.Vector3(p.x + (s.engine?.type === 'ram' ? 1.5 : 0), 3.4 * big, p.z), d: 27 * big * tall * portrait, yaw: Math.PI - 0.95, pitch: 0.17 };
+    const big = s.engine?.type === 'trebuchet' ? 1 : s.engine?.type === 'ram' ? 0.85 : 0.6; return { t: new THREE.Vector3(p.x + (s.engine?.type === 'ram' ? 1.5 : 0), 3.4 * big, p.z), d: 24 * big * tall * portrait, yaw: Math.PI - 0.95, pitch: 0.12 };
   }
   look(mode: CamMode, snap = false): void {
     if (!this.siege) return; this.mode = mode; this.userMoved = false; if (mode === 'follow') return; const s = this.spot(mode); this.want.copy(s.t); this.wantDist = s.d; this.goal = { yaw: s.yaw, pitch: s.pitch }; while (this.goal.yaw - this.yaw > Math.PI) this.goal.yaw -= 2 * Math.PI; while (this.goal.yaw - this.yaw < -Math.PI) this.goal.yaw += 2 * Math.PI; if (snap) { this.target.copy(s.t); this.dist = s.d; this.yaw = s.yaw; this.pitch = s.pitch; this.goal = null; }
@@ -56,6 +56,12 @@ export class View {
   private goal: { yaw: number; pitch: number } | null = null;
   drag(dx: number, dy: number, pan: boolean): void { this.goal = null; this.userMoved = true; if (this.mode === 'follow') this.mode = 'castle'; if (pan) { const k = this.dist * 0.0014, c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.want.x += (dx * s + dy * c * 0) * k; this.want.z += -dx * c * k; this.want.y = Math.max(0, Math.min(40, this.want.y + dy * k)); return; } this.yaw += dx * 0.005; this.pitch = Math.max(0.02, Math.min(1.45, this.pitch + dy * 0.004)); }
   zoom(f: number): void { this.wantDist = Math.max(6, Math.min(230, this.wantDist * f)); this.userMoved = true; }
+  /** The instant a shot leaves: dust jumps off the frame, the ground kicks, and the camera stays a beat before it follows. */
+  release(s: Shot): void {
+    const e = this.engineNow, p = this.siege!.place, big = e?.type === 'trebuchet' ? 1 : 0.6, c = Math.cos(p.yaw), n = Math.sin(p.yaw); if (this.dust && this.stage) for (let i = 0; i < 5; i++) { const x = (i - 2.6) * 1.7 * big, z = (i % 2 ? 1 : -1) * 1.9 * big; this.dust.emit({ kind: 'land', x: p.x + c * x + n * z, y: p.y + 0.15, z: p.z - n * x + c * z, size: 0.5 * big }); }
+    this.bump(0.22 * big); this.chase(s); this.linger = this.reduce ? 0 : 0.42;
+  }
+  private linger = 0;
   chase(s: Shot): void { this.mark(null); this.followed = s; this.mode = 'follow'; this.goal = null; }
   /** Ring on the ground where a shot came down. */
   private ring: THREE.Mesh | null = null;
@@ -81,7 +87,7 @@ export class View {
     for (const [q, m] of this.shots) if (!s.shots.includes(q)) { m.removeFromParent(); this.shots.delete(q); }
     // camera
     const k = 1 - Math.exp(-dt * 3.2);
-    if (this.mode === 'follow' && this.followed) {
+    if (this.linger > 0 && this.mode === 'follow') this.linger -= dt; else if (this.mode === 'follow' && this.followed) {
       const f = this.followed, m = this.shots.get(f); if (m && f.hits === 0 && !f.done) { const left = Math.hypot(m.position.x, m.position.z); this.want.copy(m.position); this.wantDist = 19; let y = Math.atan2(m.position.z, m.position.x) + 0.16; while (y - this.yaw > Math.PI) y -= 6.2832; while (y - this.yaw < -Math.PI) y += 6.2832; this.yaw += (y - this.yaw) * k * 0.9; this.pitch += (Math.min(1.1, Math.atan2(m.position.y - 4, left) * 0.92 + 0.1) - this.pitch) * k; this.target.lerp(this.want, 1 - Math.exp(-dt * 11)); if (left < 34) { this.look('castle'); this.watching = f; } } else { this.look('castle'); this.watching = f; }
     }
     if (this.watching?.landed) { const f = this.watching, p = f.landed!; this.watching = null; if (f.struck < 0) { if (Math.hypot(p[0], p[2]) > 14 && !this.userMoved) this.missed(p); else this.mark(p); } }

@@ -43,7 +43,7 @@ function shoot(test: boolean): void {
 }
 function attach(g: Game): void {
   g.onEngine = () => { view.setMachine(g.engine, g.type === 'ram' ? 'granite' : g.ammo); };
-  g.onLaunch = s => { if (!skipping) view.chase(s); };
+  g.onLaunch = s => { if (!skipping) { view.release(s); if (save.slowHits && !save.reduce) autoSlow = 0.5; } };
   g.onTrial = t => { if (t.broke) hud?.tell(`${t.broke} timber${t.broke > 1 ? 's' : ''} broke. Use thicker timber, more bracing or less power.`, 6); else if (t.notes.length) hud?.tell(t.notes[0], 6); else if (g.said && (g.phase === 'test' || g.phase === 'fire')) hud?.tell(!t.real && !save.levels.watch ? `${g.said} The dotted path moves when you move Distance.` : g.said, 9); };
   g.onPhase = () => {
     skipping = false; live(); hud?.paint();
@@ -81,7 +81,7 @@ function build(): void {
 function defend(): void {
   const l = ownLevel(mine!.name, decode(mine!.code)); clear(); view.clear(); const s = new Siege(makeCastle(l)); view.load(l, s); war = new Defence(s, 11 + mine!.code.length); const w = war; warHud = h('div', { style: 'position:absolute;inset:0;pointer-events:none' }); ui.append(warHud); inset();
   const paint = (): void => { const pips = h('div', { class: 'pips' }); for (let i = 0; i < WAVES.length; i++) pips.append(h('i', { class: i < w.held ? 'gone' : '' })); const g = h('section', { class: 'panel', id: 'goal' }, h('h3', {}, mine!.name), h('div', { class: 'g' }, h('b', {}, `Shot ${Math.min(WAVES.length, w.wave + 1)} of ${WAVES.length}`), ` · ${WAVES[Math.min(WAVES.length - 1, w.wave)].say}`), pips), t = h('div', { id: 'top' }, h('button', { class: 'ico' + (stress ? ' on' : ''), 'aria-label': 'Stress view', html: ICON.stress, onclick: () => { stress = !stress; view.setStress(stress); paint(); } }), h('button', { class: 'ico' + (slow ? ' on' : ''), 'aria-label': 'Slow motion', html: ICON.slow, onclick: () => { slow = !slow; paint(); } }), h('button', { class: 'ico', 'aria-label': 'Pause', html: ICON.pause, onclick: pause })); g.style.pointerEvents = t.style.pointerEvents = 'auto'; warHud!.replaceChildren(g, t); };
-  w.onWave = () => { view.setMachine(w.engine, WAVES[w.wave].ammo); if (w.wave) view.look('engine'); paint(); }; w.onLaunch = q => { sound.loose(w.engine!.type); view.chase(q); };
+  w.onWave = () => { view.setMachine(w.engine, WAVES[w.wave].ammo); if (w.wave) view.look('engine'); paint(); }; w.onLaunch = q => { sound.loose(w.engine!.type); view.release(q); };
   w.onOver = () => { const best = Math.max(mine!.best, w.held), won = w.held >= WAVES.length; mine!.best = best; store(save); view.look('castle'); if (won) sound.win(); else sound.lose(); const t0 = performance.now(), after = (): void => { if (war !== w) return; if (!w.siege.calm && performance.now() - t0 < 9000) { setTimeout(after, 300); return; } warHud!.append(h('div', { class: 'dialog result' }, h('div', { class: 'box', style: 'pointer-events:auto' }, h('h2', {}, won ? 'It held' : w.held ? `Held for ${w.held} shot${w.held > 1 ? 's' : ''}` : 'Down at the first shot'), h('p', {}, won ? 'The banner is still flying after all ten.' : 'Watch where it gave way, then strengthen what that part was leaning on.'), h('div', { class: 'rows' }, h('button', { class: 'btn main', onclick: () => build() }, 'Rebuild'), h('button', { class: 'btn', onclick: () => defend() }, 'Again'), h('button', { class: 'btn', onclick: () => yard() }, 'Your castles'))))); }; setTimeout(after, 1800); };
   w.begin(); view.look('castle', true); view.hold = 0;
 }
