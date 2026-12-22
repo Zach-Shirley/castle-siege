@@ -1,0 +1,6 @@
+// Slowest physics steps when one heavy stone hits each castle, repeated so a busy PC does not mislead. node tools/smooth.ts [ids] [stones]
+import { LEVELS, makeCastle } from '../src/sim/levels.ts'; import { Siege, initPhysics } from '../src/sim/world.ts'; import { AMMO } from '../src/sim/engines.ts';
+await initPhysics(); const ids = (process.argv[2] ?? 'crown,twins,patch,curtain').split(','), many = +(process.argv[3] ?? 1); let bad = 0;
+for (const id of ids) { let best: number[] = []; for (let k = 0; k < 3; k++) { const s = new Siege(makeCastle(LEVELS.find(q => q.id === id)!)), t: number[] = []; for (let j = 0; j < many; j++) s.launch([-26 + (j % 2) * 3, 3.5 + (j % 2) * 3.5, (j % 3 - (many > 1 ? 1 : 0)) * 4], [34, 0, 0], 220, AMMO.iron); for (let i = 0; i < 420; i++) { const a = performance.now(); s.step(); t.push(performance.now() - a); } s.free(); best = best.length ? best.map((v, i) => Math.min(v, t[i])) : t; }
+  const worst = Math.max(...best), over = best.filter(v => v > 33).length; if (worst > 60) bad++; console.log(id.padEnd(9), `slowest step ${worst.toFixed(0)} ms at step ${best.indexOf(worst)}`, `steps over 33 ms: ${over}`, `average ${(best.reduce((a, b) => a + b) / best.length).toFixed(1)} ms`); }
+console.log(bad ? 'some castles stutter' : 'smooth'); process.exitCode = bad ? 1 : 0;
