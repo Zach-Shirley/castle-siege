@@ -1,0 +1,47 @@
+// Dust, chips, smoke and flame.
+import * as THREE from 'three';
+import type { Fx } from '../sim/world.ts';
+
+const N = 1500, C = 420;
+export class Dust {
+  points: THREE.Points; chips: THREE.InstancedMesh; group = new THREE.Group(); scale = 1;
+  private p = new Float32Array(N * 3); private v = new Float32Array(N * 3); private c = new Float32Array(N * 4); private s = new Float32Array(N * 2); private life = new Float32Array(N); private max = new Float32Array(N); private grow = new Float32Array(N); private kind = new Uint8Array(N); private base = new Float32Array(N); private next = 0; private cn = 0; private mat: THREE.ShaderMaterial;
+  private cp = new Float32Array(C * 3); private cv = new Float32Array(C * 3); private cs = new Float32Array(C); private cr = new Float32Array(C); private cl = new Float32Array(C); private col = new THREE.Color(); private light: THREE.Color; wind = 0.8;
+  constructor(sun: number, amb: number) {
+    this.light = new THREE.Color(sun).lerp(new THREE.Color(amb), 0.45); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('tint', new THREE.BufferAttribute(this.c, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('sz', new THREE.BufferAttribute(this.s, 2).setUsage(THREE.DynamicDrawUsage));
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { h: { value: 600 } }, vertexShader: 'attribute vec4 tint;attribute vec2 sz;varying vec4 c;varying float r;uniform float h;void main(){c=tint;r=sz.y;vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=min(sz.x*h/-q.z,420.);}',
+      fragmentShader: `varying vec4 c;varying float r;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;float hot=step(1.,c.a);float a=c.a-hot;vec2 u=q*3.+r*17.;float k=n(u*1.3)*.6+n(u*2.9)*.4;float m=smoothstep(1.,.15,d+(k-.5)*.9)*a;if(m<.004)discard;float sh=.78+.5*(k-.4)-q.y*.35;gl_FragColor=vec4(c.rgb*(hot>.5?1.6:sh),1.);
+      #include <colorspace_fragment>
+      gl_FragColor=vec4(gl_FragColor.rgb*m,hot>.5?m*.12:m);
+      }` });
+    this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 5; this.group.add(this.points); for (let i = 0; i < N; i++) this.p[i * 3 + 1] = -100;
+    const cg = new THREE.DodecahedronGeometry(1, 0); this.chips = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), C); this.chips.frustumCulled = false; this.chips.castShadow = true; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < C; i++) { this.chips.setMatrixAt(i, z); this.chips.setColorAt(i, this.col.set(0x888888)); } this.group.add(this.chips);
+  }
+  private r(): number { return Math.random() - 0.5; }
+  private puff(kind: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, grow: number, life: number, color: number, alpha: number): void {
+    const i = this.next = (this.next + 1) % N, j = i * 3; this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; this.v[j] = vx; this.v[j + 1] = vy; this.v[j + 2] = vz; this.s[i * 2] = size; this.s[i * 2 + 1] = Math.random(); this.grow[i] = grow; this.life[i] = 0; this.max[i] = life; this.kind[i] = kind; this.base[i] = alpha; this.col.set(color); if (kind === 0) this.col.multiply(this.light).multiplyScalar(1.15); this.c[i * 4] = this.col.r; this.c[i * 4 + 1] = this.col.g; this.c[i * 4 + 2] = this.col.b;
+  }
+  private chip(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, color: number): void { const i = this.cn = (this.cn + 1) % C, j = i * 3; this.cp.set([x, y, z], j); this.cv.set([vx, vy, vz], j); this.cs[i] = size; this.cr[i] = Math.random() * 6; this.cl[i] = 0; this.chips.setColorAt(i, this.col.set(color).multiplyScalar(0.8 + Math.random() * 0.4)); this.chips.instanceColor!.needsUpdate = true; }
+  emit(f: Fx): void {
+    const d = f.dir ?? [0, 0, 0], k = this.scale, S = f.size, dust = 0xb5a58c;
+    if (f.kind === 'hit') { for (let i = 0; i < 16 * k; i++) this.puff(0, f.x + this.r() * 0.6, f.y + this.r() * 0.6, f.z + this.r() * 0.6, d[0] * (2 + Math.random() * 7) + this.r() * 5, 1 + Math.random() * 3 + this.r() * 3, d[2] * 4 + this.r() * 6, 0.7 + S * 0.5, 2.6, 1.6 + Math.random() * 1.4, dust, 0.5); for (let i = 0; i < 9 * k; i++) this.chip(f.x, f.y, f.z, d[0] * (2 + Math.random() * 8) + this.r() * 6, 2 + Math.random() * 6, this.r() * 9, 0.05 + Math.random() * 0.12, 0x9a9184); }
+    else if (f.kind === 'shatter') { const c = f.color ?? 0x999080, w = Math.cbrt(S), n = Math.min(16, 5 + S * 5); for (let i = 0; i < n * k; i++) this.chip(f.x + this.r() * w, f.y + this.r() * w, f.z + this.r() * w, d[0] * 0.6 + this.r() * 7, d[1] * 0.4 + 1 + Math.random() * 3.5, d[2] * 0.6 + this.r() * 7, 0.08 + Math.random() * 0.13 * w, c); for (let i = 0; i < 9 * k; i++) this.puff(0, f.x + this.r() * w, f.y + this.r() * w, f.z + this.r() * w, d[0] * 0.3 + this.r() * 3, Math.random() * 1.6, d[2] * 0.3 + this.r() * 3, 1 + w * 0.7, 2, 2 + Math.random() * 2, dust, 0.5); }
+    else if (f.kind === 'dust') { for (let i = 0; i < 2 * k; i++) this.puff(0, f.x + this.r(), f.y + this.r() * 0.5, f.z + this.r(), this.r() * 1.5, this.r(), this.r() * 1.5, 0.6 + S * 0.5, 1.2, 1.5 + Math.random() * 1.5, f.color ?? dust, 0.32); }
+    else if (f.kind === 'land') { for (let i = 0; i < (4 + S * 3) * k; i++) { const a = Math.random() * 6.28, q = 1 + Math.random() * (2 + S); this.puff(0, f.x + Math.cos(a) * 0.6, f.y + Math.random() * 0.4, f.z + Math.sin(a) * 0.6, Math.cos(a) * q, 0.4 + Math.random() * 1.2, Math.sin(a) * q, 1 + S * 0.7, 2.2, 2.2 + Math.random() * 2.4, dust, 0.42); } }
+    else if (f.kind === 'crack') this.puff(0, f.x, f.y, f.z, this.r(), -0.6, this.r(), 0.5, 0.6, 1.2, dust, 0.35);
+    else if (f.kind === 'snap') { for (let i = 0; i < 12; i++) this.chip(f.x, f.y, f.z, this.r() * 9, 1 + Math.random() * 6, this.r() * 9, 0.04 + Math.random() * 0.07, 0xb58d58); for (let i = 0; i < 5; i++) this.puff(0, f.x, f.y, f.z, this.r() * 3, Math.random() * 2, this.r() * 3, 0.5, 1, 1, 0xa88a60, 0.35); }
+    else if (f.kind === 'release') { for (let i = 0; i < 4; i++) this.puff(0, f.x + this.r(), f.y + this.r(), f.z + this.r(), this.r() * 2, 0.5, this.r() * 2, 0.5, 1, 1, dust, 0.12); }
+    else if (f.kind === 'burn') { for (let i = 0; i < 2; i++) this.puff(1, f.x + this.r() * 0.7, f.y + this.r() * 0.9, f.z + this.r() * 0.7, this.r() * 0.5, 1.2 + Math.random() * 1.6, this.r() * 0.5, 0.8 + Math.random() * 0.6, 0.2, 0.55 + Math.random() * 0.4, Math.random() < 0.4 ? 0xffb040 : 0xff6418, 0.75); if (Math.random() < 0.5) this.puff(0, f.x, f.y + 0.9, f.z, this.r() * 0.6, 1.9, this.r() * 0.6, 0.9, 1.5, 3.2, 0x3a3532, 0.34); }
+    else if (f.kind === 'splash') for (let i = 0; i < 14; i++) this.puff(0, f.x, 0, f.z, this.r() * 4, 3 + Math.random() * 6, this.r() * 4, 0.6, 1.4, 1.1, 0xcfdde2, 0.5);
+  }
+  update(dt: number, h: number): void {
+    this.mat.uniforms.h.value = h; let any = false;
+    for (let i = 0; i < N; i++) { if (this.max[i] <= 0) continue; any = true; const j = i * 3; this.life[i] += dt; const q = this.life[i] / this.max[i]; if (q >= 1) { this.max[i] = 0; this.p[j + 1] = -100; this.c[i * 4 + 3] = 0; continue; } const drag = Math.exp(-dt * (this.kind[i] ? 0.8 : 1.7)); this.v[j] = this.v[j] * drag + this.wind * (1 - drag) * 0.6; this.v[j + 1] *= drag; this.v[j + 2] *= drag; if (this.kind[i] === 0) this.v[j + 1] += 0.12 * dt; this.p[j] += this.v[j] * dt; this.p[j + 1] = Math.max(0.15, this.p[j + 1] + this.v[j + 1] * dt); this.p[j + 2] += this.v[j + 2] * dt; this.s[i * 2] += this.grow[i] * dt * (1 - q * 0.6); const a = this.base[i] * Math.min(1, q * 9) * (1 - q) ** 1.4; this.c[i * 4 + 3] = this.kind[i] ? 1.0001 + a : a; }
+    if (any) for (const n of ['position', 'tint', 'sz']) this.points.geometry.attributes[n].needsUpdate = true;
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), A = new THREE.Vector3(0.6, 0.7, 0.4).normalize(); let moved = false;
+    for (let i = 0; i < C; i++) { if (this.cs[i] <= 0) continue; const j = i * 3; this.cl[i] += dt; const rest = Math.abs(this.cv[j + 1]) < 0.01 && this.cp[j + 1] <= this.cs[i] * 0.5 + 0.001; if (rest && this.cl[i] < 24) continue; moved = true; if (this.cl[i] >= 24) { this.cs[i] -= dt * 0.1; } else { this.cv[j + 1] -= 9.81 * dt; for (let q = 0; q < 3; q++) this.cp[j + q] += this.cv[j + q] * dt; const fl = this.cs[i] * 0.5; if (this.cp[j + 1] < fl) { this.cp[j + 1] = fl; const vy = this.cv[j + 1]; this.cv[j + 1] = vy < -1.5 ? -vy * 0.25 : 0; this.cv[j] *= 0.55; this.cv[j + 2] *= 0.55; } this.cr[i] += dt * Math.hypot(this.cv[j], this.cv[j + 2]) * 2; } const s = Math.max(0, this.cs[i]); M.compose(P.set(this.cp[j], this.cp[j + 1], this.cp[j + 2]), Q.setFromAxisAngle(A, this.cr[i]), S.set(s, s * 0.8, s * 1.1)); this.chips.setMatrixAt(i, M); }
+    if (moved) this.chips.instanceMatrix.needsUpdate = true;
+  }
+  dispose(): void { this.points.geometry.dispose(); this.mat.dispose(); this.chips.geometry.dispose(); this.chips.dispose(); }
+}

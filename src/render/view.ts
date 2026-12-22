@@ -1,0 +1,79 @@
+// Camera work, the frame loop's drawing half, and everything visible in one place.
+import * as THREE from 'three';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import type { Level } from '../sim/levels.ts';
+import type { Shot, Siege } from '../sim/world.ts';
+import type { Engine } from '../sim/engines.ts';
+import { Stage } from './stage.ts';
+import { Masonry } from './masonry.ts';
+import { Machine, ammoMesh } from './machine.ts';
+import { Dust } from './dust.ts';
+
+export type CamMode = 'engine' | 'castle' | 'follow' | 'over';
+export interface Trace { id: number; pts: number[]; color: number; line: Line2 }
+
+export class View {
+  gl: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(42, 1, 0.3, 2000); canvas: HTMLCanvasElement; low: boolean;
+  stage: Stage | null = null; masonry: Masonry | null = null; machine: Machine | null = null; dust: Dust | null = null; siege: Siege | null = null; level: Level | null = null;
+  mode: CamMode = 'castle'; yaw = 0; pitch = 0.3; dist = 60; target = new THREE.Vector3(); private want = new THREE.Vector3(); private wantDist = 60; private shake = 0; private shots = new Map<Shot, THREE.Object3D>(); traces: Trace[] = []; private w = 1; private h = 1; lost = false; private followed: Shot | null = null; idleSpin = false; inset = { left: 0, right: 0, bottom: 0 }; private stressOn = false; frame = 0; userMoved = false; hold = 0; reduce = false;
+  extra = new THREE.Group();
+  constructor(canvas: HTMLCanvasElement, low: boolean) {
+    this.canvas = canvas; this.low = low; this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.gl.toneMapping = THREE.ACESFilmicToneMapping; this.gl.outputColorSpace = THREE.SRGBColorSpace;
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; if (this.siege && this.level) { const s = this.siege, l = this.level, e = this.engineNow, a = this.ammoNow; this.load(l, s); if (e) this.setMachine(e, a); } });
+    this.resize();
+  }
+  resize(): void { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, cap = this.low ? 1.5 : 2, area = w * h, dpr = Math.min(devicePixelRatio || 1, cap, Math.sqrt((this.low ? 1.5e6 : 3.2e6) / area)); if (w === this.w && h === this.h && this.gl.getPixelRatio() === dpr) return; this.w = w; this.h = h; this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); this.cam.aspect = w / h; for (const t of this.traces) (t.line.material as LineMaterial).resolution.set(w, h); }
+  /** Shift the picture so panels do not sit on top of the action. */
+  private offset(): void { const l = this.inset.left - this.inset.right, b = this.inset.bottom; this.cam.setViewOffset(this.w, this.h, -l / 2, b / 2, this.w, this.h); }
+  load(level: Level, siege: Siege): void {
+    this.clear(); this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, !!this.stage.mood.snow); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
+  }
+  clear(): void { this.dropTraces(); for (const m of this.shots.values()) m.removeFromParent(); this.shots.clear(); this.machine?.dispose(); this.masonry?.dispose(); this.dust?.dispose(); this.stage?.dispose(); this.machine = null; this.stage = null; this.masonry = null; }
+  engineNow: Engine | null = null; ammoNow = 'granite';
+  setMachine(e: Engine | null, ammo = 'granite'): void { if (this.machine) { this.machine.group.removeFromParent(); this.machine.dispose(); this.machine = null; } this.engineNow = e; this.ammoNow = ammo; if (!e || !this.stage || !this.siege) return; this.machine = new Machine(e, ammo); this.machine.place(this.siege.place); this.machine.stress = this.stressOn; this.stage.scene.add(this.machine.group); }
+  setStress(on: boolean): void { this.stressOn = on; this.masonry?.setStress(on); if (this.machine) this.machine.stress = on; }
+
+  private spot(mode: CamMode): { t: THREE.Vector3; d: number; yaw: number; pitch: number } {
+    const s = this.siege!, l = this.level!, p = s.place, tall = Math.min(1.25, Math.max(1, 1.05 / Math.max(0.45, this.cam.aspect))), v = l.view ?? { r: 38, h: 13 }, portrait = this.cam.aspect < 0.8 ? 1.45 : 1;
+    if (mode === 'castle') return { t: new THREE.Vector3(0, v.h * 0.42, 0), d: v.r * tall * portrait * 1.1, yaw: Math.PI + 0.72, pitch: 0.24 };
+    if (mode === 'over') { const mid = p.x / 2; return { t: new THREE.Vector3(mid, 3, p.z / 2), d: Math.max(46, Math.abs(p.x) * 1.02) * tall * portrait, yaw: Math.PI / 2 - 0.25, pitch: 0.5 }; }
+    const big = s.engine?.type === 'trebuchet' ? 1 : s.engine?.type === 'ram' ? 0.85 : 0.6; return { t: new THREE.Vector3(p.x + (s.engine?.type === 'ram' ? 1.5 : 0), 3.4 * big, p.z), d: 27 * big * tall * portrait, yaw: Math.PI - 0.95, pitch: 0.17 };
+  }
+  look(mode: CamMode, snap = false): void {
+    if (!this.siege) return; this.mode = mode; this.userMoved = false; if (mode === 'follow') return; const s = this.spot(mode); this.want.copy(s.t); this.wantDist = s.d; this.goal = { yaw: s.yaw, pitch: s.pitch }; while (this.goal.yaw - this.yaw > Math.PI) this.goal.yaw -= 2 * Math.PI; while (this.goal.yaw - this.yaw < -Math.PI) this.goal.yaw += 2 * Math.PI; if (snap) { this.target.copy(s.t); this.dist = s.d; this.yaw = s.yaw; this.pitch = s.pitch; this.goal = null; }
+  }
+  private goal: { yaw: number; pitch: number } | null = null;
+  drag(dx: number, dy: number, pan: boolean): void { this.goal = null; this.userMoved = true; if (this.mode === 'follow') this.mode = 'castle'; if (pan) { const k = this.dist * 0.0014, c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.want.x += (dx * s + dy * c * 0) * k; this.want.z += -dx * c * k; this.want.y = Math.max(0, Math.min(40, this.want.y + dy * k)); return; } this.yaw += dx * 0.005; this.pitch = Math.max(0.02, Math.min(1.45, this.pitch + dy * 0.004)); }
+  zoom(f: number): void { this.wantDist = Math.max(6, Math.min(230, this.wantDist * f)); this.userMoved = true; }
+  chase(s: Shot): void { this.followed = s; this.mode = 'follow'; this.goal = null; }
+  bump(a: number): void { if (!this.reduce) this.shake = Math.min(1, this.shake + a); }
+
+  trace(id: number, pts: number[], color: number, faint = false): void { this.untrace(id); if (!this.stage || pts.length < 6) return; const g = new LineGeometry(); g.setPositions(pts); const m = new LineMaterial({ color, linewidth: faint ? 1.6 : 3, transparent: true, opacity: faint ? 0.4 : 0.9, dashed: true, dashSize: 1.5, gapSize: 0.8, depthWrite: false }); m.resolution.set(this.w, this.h); const line = new Line2(g, m); line.computeLineDistances(); line.frustumCulled = false; this.stage.scene.add(line); this.traces.push({ id, pts, color, line }); }
+  untrace(id: number): void { this.traces = this.traces.filter(t => { if (t.id !== id) return true; t.line.removeFromParent(); t.line.geometry.dispose(); (t.line.material as LineMaterial).dispose(); return false; }); }
+  dropTraces(): void { for (const t of [...this.traces]) this.untrace(t.id); }
+
+  /** Called just before each physics step. */
+  snapshot(): void { this.machine?.snapshot(); }
+  render(dt: number, simDt: number, alpha: number): void {
+    const s = this.siege, st = this.stage; if (!s || !st || this.lost) return; this.frame++; this.resize();
+    for (const f of s.fx) { this.dust!.emit(f); } s.fx.length = 0;
+    this.masonry!.update(simDt, alpha); this.machine?.update(simDt, alpha); this.dust!.update(simDt, this.gl.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(this.cam.fov * Math.PI / 360))); st.update(simDt, this.cam.position);
+    for (const q of s.shots) { let m = this.shots.get(q); if (!m) { m = ammoMesh(q.ammo.id, q.mass, q.bolt); this.shots.set(q, m); st.scene.add(m); } if (!q.rb.isEnabled()) { m.visible = false; continue; } const t = q.rb.translation(), r = q.rb.rotation(); m.position.set(q.was[0] + (t.x - q.was[0]) * alpha, q.was[1] + (t.y - q.was[1]) * alpha, q.was[2] + (t.z - q.was[2]) * alpha); if (q.done) m.position.set(t.x, t.y, t.z); if (q.bolt && q.hits === 0) m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...q.v).normalize()); else if (!q.bolt) m.quaternion.set(r.x, r.y, r.z, r.w); if (q.practice && q.done) m.visible = false; if (q.ammo.fire && !q.done && this.frame % 2 === 0) this.dust!.emit({ kind: 'burn', x: m.position.x, y: m.position.y - 0.5, z: m.position.z, size: 1 }); }
+    for (const [q, m] of this.shots) if (!s.shots.includes(q)) { m.removeFromParent(); this.shots.delete(q); }
+    // camera
+    const k = 1 - Math.exp(-dt * 3.2);
+    if (this.mode === 'follow' && this.followed) {
+      const f = this.followed, m = this.shots.get(f); if (m && f.hits === 0 && !f.done) { const v = f.v, yaw = Math.atan2(-v[2], -v[0]); this.want.copy(m.position); this.wantDist = 17; let y = yaw + 0.42; while (y - this.yaw > Math.PI) y -= 6.2832; while (y - this.yaw < -Math.PI) y += 6.2832; this.yaw += (y - this.yaw) * k * 0.9; this.pitch += (0.16 - this.pitch) * k; this.target.lerp(this.want, 1 - Math.exp(-dt * 11)); const left = Math.hypot(m.position.x, m.position.z); if (left < 34) { this.look('castle'); } } else { this.look('castle'); }
+    }
+    if (this.idleSpin) this.yaw += dt * 0.045;
+    if (this.goal) { this.yaw += (this.goal.yaw - this.yaw) * k; this.pitch += (this.goal.pitch - this.pitch) * k; if (Math.abs(this.goal.yaw - this.yaw) + Math.abs(this.goal.pitch - this.pitch) < 0.003) this.goal = null; }
+    this.target.lerp(this.want, this.mode === 'follow' ? 0 : k); this.dist += (this.wantDist - this.dist) * k;
+    this.shake *= Math.exp(-dt * 3.5); const q = this.shake * this.shake * Math.min(0.9, this.dist * 0.012), tt = this.frame * 0.9, cp = Math.cos(this.pitch);
+    this.cam.position.set(this.target.x + Math.cos(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist, this.target.z + Math.sin(this.yaw) * cp * this.dist); this.cam.position.y = Math.max(0.8, this.cam.position.y); this.cam.lookAt(this.target); this.cam.position.x += Math.sin(tt * 1.7) * q; this.cam.position.y += Math.sin(tt * 2.3 + 1) * q; this.offset(); this.cam.updateProjectionMatrix();
+    // shadows follow whatever is being looked at
+    const c = this.mode === 'engine' || this.target.distanceTo(new THREE.Vector3(s.place.x, 0, s.place.z)) < 30 ? s.place.x : 0, sun = st.sun, near = this.dist > 75 ? c * 0.5 : c; if (Math.abs(sun.target.position.x - near) > 0.5) { const d = sun.position.clone().sub(sun.target.position); sun.target.position.set(near, 0, 0); sun.position.copy(d.add(sun.target.position)); sun.target.updateMatrixWorld(); }
+    this.gl.render(st.scene, this.cam);
+  }
+}
