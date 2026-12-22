@@ -62,12 +62,17 @@ export class View {
     this.bump(0.22 * big); this.chase(s); this.linger = this.reduce ? 0 : 0.42;
   }
   private linger = 0;
+  /** Put the camera back where the player had it before the shot. */
+  private kept: { mode: CamMode; yaw: number; pitch: number; dist: number; want: THREE.Vector3 } | null = null;
+  keep(): void { this.kept = this.userMoved && this.mode !== 'follow' && this.mode !== 'engine' ? { mode: this.mode, yaw: this.yaw, pitch: this.pitch, dist: this.wantDist, want: this.want.clone() } : null; }
+  restore(): boolean { const k = this.kept; if (!k || this.userMoved) return false; this.look(k.mode); this.want.copy(k.want); this.wantDist = k.dist; const g = this.goal!; g.yaw = k.yaw; g.pitch = k.pitch; while (g.yaw - this.yaw > Math.PI) g.yaw -= 6.28319; while (g.yaw - this.yaw < -Math.PI) g.yaw += 6.28319; this.watching = null; this.userMoved = true; return true; }
   chase(s: Shot): void { this.mark(null); this.followed = s; this.mode = 'follow'; this.goal = null; }
   /** Ring on the ground where a shot came down. */
   private ring: THREE.Mesh | null = null;
-  mark(p: [number, number, number] | null): void {
+  mark(p: [number, number, number] | null, wall = false): void {
+    if (p && this.ring && this.ring.userData.wall === wall) { this.ring.position.set(p[0], wall ? p[1] : Math.max(0.12, p[1]), p[2]); return; }
     if (this.ring) { this.ring.removeFromParent(); this.ring.geometry.dispose(); (this.ring.material as THREE.Material).dispose(); this.ring = null; } if (!p || !this.stage) return;
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.95, 40), new THREE.MeshBasicMaterial({ color: 0xffd9b0, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); this.ring.rotation.x = -Math.PI / 2; this.ring.position.set(p[0], Math.max(0.12, p[1] - 0.2), p[2]); this.stage.scene.add(this.ring);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(wall ? 0.62 : 1.5, wall ? 0.86 : 1.95, 40), new THREE.MeshBasicMaterial({ color: wall ? 0xfff1e0 : 0xffd9b0, transparent: true, opacity: 0.92, depthWrite: false, depthTest: !wall, side: THREE.DoubleSide })); this.ring.userData.wall = wall; this.ring.renderOrder = 6; if (wall) this.ring.rotation.y = -Math.PI / 2; else this.ring.rotation.x = -Math.PI / 2; this.ring.position.set(p[0], Math.max(0.12, p[1] - 0.2), p[2]); this.stage.scene.add(this.ring);
   }
   /** After a miss: step back until the castle and the landing place are both in the picture. */
   private missed(p: [number, number, number]): void { this.look('castle'); const s = Math.hypot(p[0], p[2]); this.want.set(p[0] * 0.45, this.want.y * 0.6, p[2] * 0.45); this.wantDist += s * (this.cam.aspect < 0.8 ? 1.9 : 0.75); this.goal!.pitch = 0.42; this.mark(p); }

@@ -6,7 +6,7 @@ Measured on 2026-12-22 with `node tools/solve.ts all 0.6 28`. The solver samples
 |---|---|---|---|---|---|---|
 | The Watchtower | 23 of 29 | 4 | 1 | 2 | 217 crowns | 3 |
 | Palisade | 13 of 28 | 7 | 1 | 1 | 164 crowns | 4 |
-| The Leaning Granary | 17 of 29 | 4 | 1 | 1 | 136 crowns | 11 |
+| The Propped Granary | 17 of 29 | 4 | 1 | 1 | 136 crowns | 11 |
 | The Round Keep | 23 of 28 | 5 | 1 | 3 | 217 crowns | 12 |
 | Behind the Curtain | 21 of 29 | 7 | 1 | 2 | 217 crowns | 14 |
 | Crag Castle | 15 of 28 | 5 | 1 | 2 | 217 crowns | 7 |

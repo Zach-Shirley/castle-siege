@@ -34,20 +34,20 @@ const host: HudHost = {
 };
 /** Paths are remembered by design, so they move with the engine when you do. */
 function live(hover: Trial | null = null): void {
-  const g = game; if (!g) return; const p = g.siege.place, cur = g.trialNow(); for (const t of [...view.traces]) if (t.id < 1000) view.untrace(t.id); const recent = g.trials.slice(-3);
-  for (const t of g.trials) { if (!t.path.length) continue; const on = t === cur || t === hover; if (!on && !recent.includes(t)) continue; const q = t.path.slice(); for (let i = 0; i < q.length; i += 3) { q[i] += p.x; q[i + 1] += p.y; q[i + 2] += p.z; } view.trace(t.id, q, parseInt(traceColor(t).slice(1), 16), !on); }
+  const g = game; if (!g) return; const at = g.phase === 'setup' ? g.where() : null; hud?.where(at); if (g.phase === 'setup') view.mark(at?.p ?? null, at?.hit); const p = g.siege.place, cur = g.trialNow(); for (const t of [...view.traces]) if (t.id < 1000) view.untrace(t.id); const recent = g.trials.slice(-3);
+  for (const t of g.trials) { if (!t.path.length) continue; const on = t === cur || t === hover; if (!on && !recent.includes(t)) continue; const q = t.path.slice(); for (let i = 0; i < q.length; i += 3) { q[i] += p.x; q[i + 1] += p.y; q[i + 2] += p.z; } if (t === cur && at?.hit) q.splice(at.end + 3, q.length, ...at.p); view.trace(t.id, q, parseInt(traceColor(t).slice(1), 16), !on); }
 }
 function shoot(test: boolean): void {
   const g = game; if (!g || g.phase !== 'setup') return; if (!test && g.overBudget) { hud?.tell('This engine costs more than your budget. Use less timber or a lighter weight.'); return; }
-  sound.start(); if (!g.shoot(test)) return; save.last[g.type] = { ...g.now }; store(save); skipping = false; view.look('engine'); view.mark(null); sound.loose(g.type); hud?.paint();
+  sound.start(); if (!g.shoot(test)) return; save.last[g.type] = { ...g.now }; store(save); skipping = false; view.keep(); view.look('engine'); view.mark(null); sound.loose(g.type); hud?.paint();
 }
 function attach(g: Game): void {
   g.onEngine = () => { view.setMachine(g.engine, g.type === 'ram' ? 'granite' : g.ammo); };
   g.onLaunch = s => { if (!skipping) { view.release(s); if (save.slowHits && !save.reduce) autoSlow = 0.5; } };
-  g.onTrial = t => { if (t.broke) hud?.tell(`${t.broke} timber${t.broke > 1 ? 's' : ''} broke. Use thicker timber, more bracing or less power.`, 6); else if (t.notes.length) hud?.tell(t.notes[0], 6); else if (g.said && (g.phase === 'test' || g.phase === 'fire')) hud?.tell(!t.real && !save.levels.watch ? `${g.said} The dotted path moves when you move Distance.` : g.said, 9); };
+  g.onTrial = t => { if (t.broke) hud?.tell(`${t.broke} timber${t.broke > 1 ? 's' : ''} broke. Use thicker timber, more bracing or less power.`, 6); else if (t.notes.length) hud?.tell(t.notes[0], 6); else if (g.said && (g.phase === 'test' || g.phase === 'fire')) { if (t.real) hud?.tell(g.said, 20); else if (!save.levels.watch && g.tests === 1) hud?.tell('The ring marks where the shot lands. It moves with the engine, so slide Distance until it is where you want it.', 14); } };
   g.onPhase = () => {
     skipping = false; live(); hud?.paint();
-    if (g.phase === 'setup') { if (g.type === 'ram') view.hold = 1.6; else if (view.mode === 'engine') view.look('castle'); }
+    if (g.phase === 'setup') { if (g.type === 'ram') view.hold = 1.6; else if (!view.restore() && view.mode === 'engine') view.look('castle'); }
     if (g.phase === 'won') { const n = g.stars.filter(Boolean).length, o = save.levels[level.id]; save.levels[level.id] = { stars: Math.max(n, o?.stars ?? 0), shots: Math.min(g.used, o?.shots ?? 99), cost: Math.min(Math.round(g.spent), o?.cost ?? 9999) }; store(save); if (view.machine) view.machine.cheer = 6; sound.win(); view.look('castle'); hud?.finish(g.stars, LEVELS.indexOf(level) >= 0 && LEVELS.indexOf(level) < LEVELS.length - 1); }
     if (g.phase === 'lost') { sound.lose(); hud?.finish(g.stars, false); }
   };

@@ -13,7 +13,7 @@ Status: playable and still being improved.
 - **Five regions**, each with its own ground, stone, light and weather: the Barley Marches, snowbound Whitefell, the drowned Saltmere, the canyon of the Red Cut and the volcanic Cinderlands.
 - **18 castles**, each with its own shape and purpose and each asking a different question: what holds up an arch, what a buttress does, which way a tower falls, what the least is that works.
 - **Four engines** with real parts to tune: arm, counterweight, hanger, sling, release hook, bracing, timber thickness, rope twist, ammunition. A bad design wobbles, throws short or snaps. A crew works each one: calling the shot, pulling the pin, manning the winch.
-- **Test shots** that cost nothing and leave a traced path. The path moves with the engine, so you aim by sliding it onto the target.
+- **Test shots** that cost nothing and leave a traced path. The path moves with the engine, and a ring and a plain sentence show what the shot would hit from where you stand now.
 - **A stress view** that shows which stones are working hardest, **slow motion**, and a **comparison table** for every design you have tested.
 - **Sandbox**: any castle, any engine, no budget.
 - **Build a castle** from ten kinds of parts with a fixed purse, then hold out against ten shots, attack it yourself, or copy a link so a friend can.
@@ -44,7 +44,7 @@ npm run dev
 npm test
 ```
 
-`npm test` checks that shots repeat exactly, every castle stands untouched, test shots do no harm, and the largest collapse stays within limits. `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m. The [latest results](docs/solver.md) show at least two different winning designs, and at least one plan worth three stars, for every castle. `node tools/play.mjs` plays the game with real clicks at desktop and phone sizes.
+`npm test` checks that shots repeat exactly, every castle stands untouched, test shots do no harm, and the largest collapse stays within limits, and the "would hit" line agrees with the real shot. `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m. The [latest results](docs/solver.md) show at least two different winning designs, and at least one plan worth three stars, for every castle. `node tools/play.mjs` plays the game with real clicks at desktop and phone sizes.
 
 TypeScript, three.js, Rapier, Vite.
 
@@ -52,7 +52,7 @@ TypeScript, three.js, Rapier, Vite.
 
 - Needs WebGL 2. Older phones may run slowly; Settings has lighter graphics.
 - Progress is kept in your browser only.
-- Difficulty was set by a solver, not by watching people play.
+- Difficulty was set by a solver, plus one AI tester playing the first three castles without help. No person's play has been measured yet.
 
 ## Credits
 

@@ -2,7 +2,7 @@
 import { AMMO, SPECS, buildEngine, clampParams, dragFactor, flight, type Engine, type EngineType, type Params } from './sim/engines.ts';
 import { judgeGoals, type GoalState, type Level } from './sim/levels.ts';
 import { STEP, Siege, type Place, type Shot } from './sim/world.ts';
-import type { Castle } from './sim/castle.ts';
+import type { Castle, V3 } from './sim/castle.ts';
 
 export type Phase = 'setup' | 'test' | 'fire' | 'won' | 'lost';
 export interface Trial { id: number; name: string; type: EngineType; params: Params; ammo: string; cost: number; speed: number; range: number; apex: number; energy: number; strain: number; broke: number; path: number[]; notes: string[]; real: boolean }
@@ -50,18 +50,30 @@ export class Game {
   }
   /** Blocks that have really come down, not just worked loose. */
   private down(): number { const s = this.siege; let n = 0; for (const b of s.castle.blocks) if (!b.fixed && (s.owner[b.id] === -2 || s.owner[b.id] !== -1 && (s.drop(b.id) > 0.6 || s.tilt(b.id) > 40))) n++; return n; }
+  /** Where a shot that touched nothing came down, and which way to move. */
+  private miss([x, , z]: number[], path?: number[], r = 0): string {
+    const s = this.siege, m = (v: number): string => `${Math.max(1, Math.round(v))} m`; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const up = s.castle.blocks.filter(b => !b.fixed && s.owner[b.id] === -1 && b.hi[0] > (this.level.behind ?? -1e9)); for (const b of up) { x0 = Math.min(x0, b.lo[0]); x1 = Math.max(x1, b.hi[0]); z0 = Math.min(z0, b.lo[2]); z1 = Math.max(z1, b.hi[2]); }
+    if (!up.length) return 'Nothing left standing there.'; if (z < z0 - 0.3) return `Misses ${m(z0 - z)} to the left. Move Sideways to the right.`; if (z > z1 + 0.3) return `Misses ${m(z - z1)} to the right. Move Sideways to the left.`; if (x < x0) return `Too far back: lands ${m(x0 - x)} short. Lower the Distance, or add power.`;
+    // did it slip through a gap? then sideways is the answer, not distance
+    let gap = 1e9; if (path) for (let i = 0; i < path.length; i += 3) { const [X, Y, Z] = [path[i], path[i + 1], path[i + 2]]; if (X < x0 - 1 || X > x1 + 1) continue; for (const b of up) if (X > b.lo[0] && X < b.hi[0] && Y > b.lo[1] && Y < b.hi[1]) { const d = Z < b.lo[2] ? b.lo[2] - Z - r : b.hi[2] - Z + r; if (Math.abs(d) < Math.abs(gap)) gap = d; } }
+    if (Math.abs(gap) < 6 && Math.abs(gap) <= this.level.side) return `Slips through a gap. Move Sideways ${Math.max(0.1, Math.abs(gap) + 0.1).toFixed(1)} m to the ${gap > 0 ? 'right' : 'left'} to hit something.`;
+    return x > x1 ? `Too close: flies ${m(x - x1)} past the castle. Raise the Distance.` : 'Comes down between the walls without touching one. Change the Distance a little.';
+  }
+  /** What the engine would hit from where it stands now, worked out from its last test. */
+  where(): { text: string; p: V3; hit: boolean; end: number } | null {
+    const t = this.trialNow(), s = this.siege; if (this.type === 'ram' || !t || t.path.length < 6) return null; const o = this.place, path = t.path.slice(); for (let i = 0; i < path.length; i += 3) { path[i] += o.x; path[i + 1] += o.y; path[i + 2] += o.z; }
+    const r = this.type === 'ballista' ? 0.1 : Math.cbrt(this.engine.shotMass / AMMO[this.ammo].density * 0.75 / Math.PI), h = s.reach(path, r); if (h && !s.castle.blocks[h.block].fixed) { const b = s.castle.blocks[h.block], wood = b.mat === 'timber' || b.mat === 'rotten', old = b.mat === 'rotten', what = b.mat === 'thatch' || b.mat === 'shingle' || b.mat === 'slate' ? 'the roof' : wood ? old ? 'old timber' : 'timber' : b.mat === 'rubble' ? 'loose rubble' : 'stone'; return { text: s.owner[h.block] === -1 ? `Would hit ${what}, ${Math.max(1, Math.round(h.p[1]))} m up` : 'Would hit fallen pieces', p: h.p, hit: true, end: h.i }; }
+    const p: V3 = h ? h.p : path.slice(-3) as V3; return { text: this.miss(p, path, r), p, hit: false, end: h ? h.i : path.length };
+  }
   /** What happened to that shot, in words a new player can act on. */
   private verdict(test: boolean): string {
     const s = this.siege, q = this.lastShot, fell = this.down() - this.before[0], opened = s.brokenJoints - this.before[1];
     if (this.type !== 'ram') {
       if (!q || !q.landed) return 'The shot never reached the castle. Change the release, or add power.';
       if (q.struck < 0 || q.bounced && fell <= 0) {
-        let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const b of s.castle.blocks) if (!b.fixed && s.owner[b.id] === -1 && b.hi[0] > (this.level.behind ?? -1e9)) { x0 = Math.min(x0, b.lo[0]); x1 = Math.max(x1, b.hi[0]); z0 = Math.min(z0, b.lo[2]); z1 = Math.max(z1, b.hi[2]); }
-        const [x, , z] = q.landed, m = (v: number): string => `${Math.max(1, Math.round(v))} m`; if (x0 > x1) return 'Nothing left standing there.';
-        if (z < z0 - 0.3) return `Missed ${m(z0 - z)} to the left. Move Sideways to the right.`; if (z > z1 + 0.3) return `Missed ${m(z - z1)} to the right. Move Sideways to the left.`;
-        if (x < x0) return `Landed ${m(x0 - x)} short. Lower the Distance, or give it more power.`; if (x > x1) return `Flew over and landed ${m(x - x1)} past the castle. Raise the Distance.`; return 'It landed among the walls without touching one. Change Distance or Sideways a little.';
+        return this.miss(q.landed);
       }
-      const b = s.castle.blocks[q.struck], up = q.landed && Math.hypot(q.landed[0] - b.c[0], q.landed[1] - b.c[1]) < 3 ? q.landed[1] : b.c[1], at = `${Math.max(1, Math.round(up))} m up`; if (test) return `This would hit ${at}. Fire when that is where you want it.`;
+      const b = s.castle.blocks[q.struck], up = q.landed && Math.hypot(q.landed[0] - b.c[0], q.landed[1] - b.c[1]) < 3 ? q.landed[1] : b.c[1], at = `${Math.max(1, Math.round(up))} m up`; if (test) return `Would hit ${at}.`;
       if (fell <= 0 && opened <= 0) { if (q.ammo.fire) return b.mat === 'timber' || b.mat === 'rotten' ? 'The fire went out before it took hold. Try again in the same place.' : 'The fire landed on stone, which does not burn. Get it onto timber.'; return b.mat === 'timber' || b.mat === 'rotten' ? `Hit timber ${at}, but it only bent. Try fire, or something heavier.` : `Hit ${at}, but the wall held. Try a heavier shot, more speed, or a weaker spot.`; }
       if (fell <= 0) return `Hit ${at} and cracked ${opened} joint${opened > 1 ? 's' : ''}. Hit the same place again.`; return `Hit ${at}. ${fell} stone${fell > 1 ? 's' : ''} came down. What is still holding the rest?`.replace('stones', b.mat === 'timber' || b.mat === 'rotten' ? 'pieces' : 'stones');
     }
