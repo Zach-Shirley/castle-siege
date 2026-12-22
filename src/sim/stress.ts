@@ -51,7 +51,7 @@ export class Stress {
       out[a] -= fx; out[a + 1] -= fy; out[a + 2] -= fz; out[a + 3] -= ay * fz - az * fy + mx; out[a + 4] -= az * fx - ax * fz + my; out[a + 5] -= ax * fy - ay * fx + mz;
       if (keep) {
         const L = this.lim, l = i * 6, A = L[l + 3], w = L[l + 4], h = L[l + 5], hp = this.hp[i], sn = N / A, bend = Math.abs(Ms) * 6 / (A * h) + Math.abs(Mt) * 6 / (A * w), sh = Math.hypot(S, T) / A + Math.abs(Mn) * 3 / (A * Math.max(w, h));
-        const ten = (sn + bend) / (L[l] * hp), cr = (-sn + bend) / L[l + 2], sr = sh / ((L[l + 1] * hp) + 0.65 * Math.max(0, -sn));
+        const ten = (sn + bend) / (L[l] * hp), cr = (-sn + bend * 0.35) / L[l + 2], sr = sh / ((L[l + 1] * hp) + 0.65 * Math.max(0, -sn));
         if (this.cracked[i]) {
           // an open joint tips over once the weight leaves its footprint
           const P = Math.max(-N, 1), tip = N > 0 ? 1 + N / (A * L[l] * 0.1) : Math.max(Math.abs(Ms) / (0.48 * h * P), Math.abs(Mt) / (0.48 * w * P)), rub = sh / Math.max(1, 0.75 * Math.max(0, -sn) + L[l + 1] * 0.05);

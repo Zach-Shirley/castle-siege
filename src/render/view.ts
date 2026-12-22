@@ -30,6 +30,8 @@ export class View {
   load(level: Level, siege: Siege): void {
     this.clear(); this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, !!this.stage.mood.snow); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
   }
+  /** Replace the castle but keep the land and the camera. */
+  swap(siege: Siege): void { this.masonry?.group.removeFromParent(); this.masonry?.dispose(); this.siege = siege; siege.smooth = true; this.masonry = new Masonry(siege, !!this.stage!.mood.snow); this.stage!.scene.add(this.masonry.group); if (this.stressOn) this.masonry.setStress(true); }
   clear(): void { this.dropTraces(); for (const m of this.shots.values()) m.removeFromParent(); this.shots.clear(); this.machine?.dispose(); this.masonry?.dispose(); this.dust?.dispose(); this.stage?.dispose(); this.machine = null; this.stage = null; this.masonry = null; }
   engineNow: Engine | null = null; ammoNow = 'granite';
   setMachine(e: Engine | null, ammo = 'granite'): void { if (this.machine) { this.machine.group.removeFromParent(); this.machine.dispose(); this.machine = null; } this.engineNow = e; this.ammoNow = ammo; if (!e || !this.stage || !this.siege) return; this.machine = new Machine(e, ammo); this.machine.place(this.siege.place); this.machine.stress = this.stressOn; this.stage.scene.add(this.machine.group); }

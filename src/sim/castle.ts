@@ -3,11 +3,11 @@ export type MatId = 'stone' | 'fine' | 'rubble' | 'timber' | 'slate' | 'gold' | 
 export interface Mat { name: string; density: number; E: number; tension: number; shear: number; crush: number; tough: number; shatter: number; color: number; burns: number }
 /** tension/shear/crush in Pa, tough in J per m² of joint, shatter in J per kg of block. */
 export const MATS: Record<MatId, Mat> = {
-  stone: { name: 'Stone', density: 2200, E: 4e9, tension: 1.2e5, shear: 2.2e5, crush: 2.4e6, tough: 1700, shatter: 8, color: 0xa39a8c, burns: 0 },
-  fine: { name: 'Dressed stone', density: 2400, E: 8e9, tension: 3e5, shear: 5e5, crush: 5e6, tough: 3800, shatter: 17, color: 0xbfb6a4, burns: 0 },
-  rubble: { name: 'Rubble fill', density: 1900, E: 1.5e9, tension: 5e4, shear: 1e5, crush: 9e5, tough: 650, shatter: 4, color: 0x857a6c, burns: 0 },
-  timber: { name: 'Timber', density: 700, E: 5e9, tension: 2.4e6, shear: 1.8e6, crush: 9e6, tough: 3200, shatter: 38, color: 0x7b5433, burns: 1 },
-  rotten: { name: 'Old timber', density: 600, E: 2e9, tension: 8e5, shear: 6e5, crush: 4e6, tough: 900, shatter: 14, color: 0x5f4a36, burns: 1.6 },
+  stone: { name: 'Stone', density: 2200, E: 4e9, tension: 1.2e5, shear: 2.2e5, crush: 2.4e6, tough: 5000, shatter: 8, color: 0xa39a8c, burns: 0 },
+  fine: { name: 'Dressed stone', density: 2400, E: 8e9, tension: 3e5, shear: 5e5, crush: 5e6, tough: 10000, shatter: 17, color: 0xbfb6a4, burns: 0 },
+  rubble: { name: 'Rubble fill', density: 1900, E: 1.5e9, tension: 5e4, shear: 1e5, crush: 9e5, tough: 1800, shatter: 4, color: 0x857a6c, burns: 0 },
+  timber: { name: 'Timber', density: 700, E: 5e9, tension: 2.4e6, shear: 1.8e6, crush: 9e6, tough: 5000, shatter: 38, color: 0x94795a, burns: 1 },
+  rotten: { name: 'Old timber', density: 600, E: 2e9, tension: 8e5, shear: 6e5, crush: 4e6, tough: 1300, shatter: 14, color: 0x6a5b49, burns: 1.6 },
   slate: { name: 'Slate', density: 1400, E: 3e9, tension: 1.5e5, shear: 2.5e5, crush: 3e6, tough: 700, shatter: 5, color: 0x4a4d57, burns: 0 },
   gold: { name: 'Banner post', density: 900, E: 5e9, tension: 6e5, shear: 6e5, crush: 8e6, tough: 1500, shatter: 1e9, color: 0x8a1f28, burns: 0 },
   earth: { name: 'Bedrock', density: 2600, E: 2e10, tension: 1e9, shear: 1e9, crush: 1e10, tough: 1e9, shatter: 1e9, color: 0x5d5a50, burns: 0 },

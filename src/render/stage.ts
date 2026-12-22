@@ -7,7 +7,7 @@ export const MOODS: Record<SkyId, Mood> = {
   dawn: { top: 0x4a6a94, low: 0xf2c3a0, sun: 0xffc48a, sunI: 3.4, az: 215, el: 17, amb: 0x9fb4d8, ambI: 0.95, fog: 0xd9b9a6, fogD: 0.0021, grass: [0x55683a, 0x7c7f4a], cloud: 0.5, exposure: 1.0 },
   noon: { top: 0x2f6bb0, low: 0xbcd6ea, sun: 0xfff1d8, sunI: 3.6, az: 230, el: 48, amb: 0xb4cbea, ambI: 1.05, fog: 0xb9cfdf, fogD: 0.0016, grass: [0x4f6d33, 0x7c8c48], cloud: 0.55, exposure: 0.92 },
   gold: { top: 0x3c5a86, low: 0xf6c77c, sun: 0xffb866, sunI: 4.0, az: 200, el: 20, amb: 0x9aa9c8, ambI: 0.9, fog: 0xe0b783, fogD: 0.0019, grass: [0x66702f, 0x97894a], cloud: 0.45, exposure: 1.0 },
-  dusk: { top: 0x1c2340, low: 0xd4694a, sun: 0xff8a55, sunI: 3.2, az: 205, el: 10, amb: 0x6a76a8, ambI: 0.95, fog: 0x7a4b52, fogD: 0.0023, grass: [0x3a4730, 0x5a5538], cloud: 0.6, exposure: 1.12 },
+  dusk: { top: 0x28345c, low: 0xe8906a, sun: 0xffb184, sunI: 3.5, az: 205, el: 13, amb: 0x8b98c8, ambI: 1.15, fog: 0x8f6a70, fogD: 0.0021, grass: [0x4a5a3c, 0x716a48], cloud: 0.6, exposure: 1.2 },
   storm: { top: 0x39424e, low: 0x8f9aa2, sun: 0xd8dde2, sunI: 1.9, az: 225, el: 38, amb: 0x93a2b2, ambI: 1.35, fog: 0x818c95, fogD: 0.0036, grass: [0x3f5133, 0x5f6a43], cloud: 0.95, exposure: 1.02, rain: true },
   snow: { top: 0x6b87a8, low: 0xdfe6ec, sun: 0xffe9cf, sunI: 2.9, az: 220, el: 24, amb: 0xbccbe0, ambI: 1.15, fog: 0xd3dce4, fogD: 0.003, grass: [0xd9e1e8, 0xb8c4cf], cloud: 0.7, exposure: 0.86, snow: true },
 };

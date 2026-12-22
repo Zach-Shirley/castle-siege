@@ -17,17 +17,24 @@ function bevelled(b: Block): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); const k = pos.length / 3, kind = b.mat === 'earth' ? 2 : wood ? 1 : 0, u = new Float32Array(k * 2); const lx = b.hi[0] - b.lo[0], ly = b.hi[1] - b.lo[1], lz = b.hi[2] - b.lo[2], axis = lx >= ly && lx >= lz ? 0 : ly >= lz ? 1 : 2; for (let i = 0; i < k; i++) { u[i * 2] = kind; u[i * 2 + 1] = axis + ((b.id * 0.618) % 1) * 0.9; } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g;
 }
 
+/** Bedrock is a plain box in the sums; on screen it gets a rough, spreading face. */
+function rock(b: Block): THREE.BufferGeometry {
+  const sx = b.hi[0] - b.lo[0], sy = b.hi[1] - b.lo[1], sz = b.hi[2] - b.lo[2], n = (v: number): number => Math.max(2, Math.min(22, Math.round(v / 1.3))), i = new THREE.BoxGeometry(sx, sy, sz, n(sx), n(sy), n(sz)), p = i.attributes.position; const w = (x: number, y: number, z: number): number => { const s = Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5; return s - Math.floor(s); };
+  for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), t = (sy / 2 - y) / sy, ex = Math.abs(Math.abs(x) - sx / 2) < 0.01, ez = Math.abs(Math.abs(z) - sz / 2) < 0.01; if (!ex && !ez) continue; const X = x + b.c[0], Y = y + b.c[1], Z = z + b.c[2], r = w(Math.round(X * 10), Math.round(Y * 10), Math.round(Z * 10)), push = t < 0.02 ? 0.25 + r * 0.5 : 0.3 + r * 1.1 + t * 0.9; if (ex) p.setX(k, x + Math.sign(x) * push * (ez ? 0.35 : 1)); if (ez) p.setZ(k, z + Math.sign(z) * push * (ex ? 0.35 : 1)); if (t > 0.02 && t < 0.98) p.setY(k, y + (r - 0.5) * 0.7); }
+  const g = i.toNonIndexed(); g.computeVertexNormals(); const u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, 2, ((b.id * 0.618) % 1) * 0.9); return g;
+}
+
 export class Masonry {
   mesh: THREE.BatchedMesh; private ids: number[] = []; private base: THREE.Color[] = []; private flags: { mesh: THREE.Mesh; id: number }[] = []; group = new THREE.Group(); stressView = false; private lastStress = -1; moving = true; private t = 0;
   private siege: Siege;
   constructor(siege: Siege, snow: boolean) {
     this.siege = siege;
-    const bl = siege.castle.blocks, geos = bl.map(bevelled), vc = geos.reduce((s, g) => s + g.attributes.position.count, 0);
+    const bl = siege.castle.blocks, geos = bl.map(b => b.mat === 'earth' && !(b.hi[1] <= 0.01 && b.hi[0] - b.lo[0] > 40) ? rock(b) : bevelled(b)), vc = geos.reduce((s, g) => s + g.attributes.position.count, 0);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
     mat.onBeforeCompile = q => {
       q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lp;varying vec2 kd;varying float up;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlp=position;kd=uv;up=normal.y;').replace('#include <uv_vertex>', '');
       q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 lp;varying vec2 kd;varying float up;' + NOISE + `
-float relief(vec3 p){float o=0.;float s=fract(kd.y)*37.;if(kd.x>.5&&kd.x<1.5){float ax=floor(kd.y);vec3 q=ax<.5?p.xyz:ax<1.5?p.yxz:p.zyx;return fbm(vec3(q.x*.9,q.y*11.,q.z*11.)+s)*.5;}return fbm(p*3.1+s)*.7+vn(p*13.+s)*.3;}`)
+float relief(vec3 p){float s=fract(kd.y)*37.;if(kd.x>.5&&kd.x<1.5){float ax=floor(kd.y);vec3 q=ax<.5?p.xyz:ax<1.5?p.yxz:p.zyx;return fbm(vec3(q.x*.9,q.y*11.,q.z*11.)+s)*.5;}return fbm(p*3.1+s)*.7+vn(p*13.+s)*.3;}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 float sd=fract(kd.y)*37.,r0=relief(lp);if(kd.x<.5){float big=fbm(lp*1.1+sd);diffuseColor.rgb*=.66+.62*r0;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.74,.62),smoothstep(.5,.75,big)*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*1.15,smoothstep(.6,.3,big)*.35);}else if(kd.x<1.5){diffuseColor.rgb*=.5+1.*r0*1.5;}else{float n=fbm(lp*.35+sd);diffuseColor.rgb=mix(diffuseColor.rgb*.8,vec3(.27,.31,.16),smoothstep(.42,.6,n)*step(.7,up));diffuseColor.rgb*=.7+.6*r0;}
 ${snow ? 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.92,.96),smoothstep(.55,.9,up)*.9*step(kd.x,2.5));' : ''}`)

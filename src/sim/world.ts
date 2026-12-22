@@ -14,7 +14,7 @@ export interface Shot { rb: RAPIER.RigidBody; mass: number; r: number; ammo: Amm
 export interface Place { x: number; y: number; z: number; yaw: number }
 
 /** Blows are stronger than life: real castles took weeks. */
-export const tune = { blow: 2, load: 1 };
+export const tune = { blow: 1.3, load: 0.8 };
 const HARD_CAP = 420;             // most separate falling pieces before new breaks are ignored
 
 export class Siege {
@@ -228,7 +228,7 @@ export class Siege {
     for (const b of this.bodies) if (b) { const s = b.rb.isSleeping(); if (s) { b.v = [0, 0, 0]; b.w = [0, 0, 0]; b.was = null; continue; } if (this.smooth) { const t = b.rb.translation(), r = b.rb.rotation(); b.was = { t: [t.x, t.y, t.z], q: [r.x, r.y, r.z, r.w] }; } awake++; const v = b.rb.linvel(), w = b.rb.angvel(); b.v = [v.x, v.y, v.z]; b.w = [w.x, w.y, w.z]; if (Math.hypot(...b.v) > 0.6) this.lastMove = this.time; }
     this.peak = Math.max(this.peak, awake);
     this.world.step(this.events); this.impacts(); this.stepFire(); this.judge();
-    if (this.settles > 0 && this.time - this.lastMove > 0.7 && this.live) { if (this.reseat()) this.settles--; else this.settles = 0; }
+    if (this.settles > 0 && this.time - this.lastMove > 0.7) { if (this.live && this.reseat()) this.settles--; else this.settles = 0; }
   }
 
   private impacts(): void {
@@ -242,7 +242,7 @@ export class Siege {
       const i = this.byHandle.get(a), j = this.byHandle.get(b), va = i !== undefined ? this.velAt(i) : [0, 0, 0] as V3, vb = j !== undefined ? this.velAt(j) : [0, 0, 0] as V3;
       const rel = Math.hypot(va[0] - vb[0], va[1] - vb[1], va[2] - vb[2]), E = Math.min(f * STEP * rel * 0.5, 4e5); if (rel < 1.5 || E < 900) continue;
       budget--; const p = this.pose(i ?? j!); if (p && this.fx.length < 220) this.fx.push({ kind: 'land', x: p.p[0], y: Math.max(0.1, p.p[1] - 0.5), z: p.p[2], size: Math.min(3, E / 25000 + 0.4) });
-      for (const id of [i, j]) if (id !== undefined && this.owner[id] !== -2) { const o = this.owner[id]; this.strike(id, E * (o === -1 ? 0.35 : 0.5), 0.4, 4); if (o === -1) this.releaseLoose(); else this.split(o); if (this.owner[id] !== -2) this.bite(id, E * 0.4); }
+      for (const id of [i, j]) if (id !== undefined && this.owner[id] !== -2) { const o = this.owner[id]; this.strike(id, E * (o === -1 ? 0.35 : 0.5), 0.4, 4); if (o === -1) this.releaseLoose(); else this.split(o); if (this.owner[id] !== -2) this.bite(id, E * 0.12); }
     }
   }
   private velAt(id: number): V3 { const o = this.owner[id]; if (o < 0) return [0, 0, 0]; const B = this.bodies[o]; if (!B) return [0, 0, 0]; const p = this.pose(id)!.p, t = B.rb.translation(), r = [p[0] - t.x, p[1] - t.y, p[2] - t.z], w = B.w; return [B.v[0] + w[1] * r[2] - w[2] * r[1], B.v[1] + w[2] * r[0] - w[0] * r[2], B.v[2] + w[0] * r[1] - w[1] * r[0]]; }

@@ -19,7 +19,7 @@ function play(l: Level, fireOne: (s: Siege, n: number) => void): number {
 }
 for (const l of LEVELS) {
   if (want !== 'all' && !want.split(',').includes(l.id)) continue; const t0 = performance.now(), wins: Win[] = []; let tried = 0; const jobs: (() => void)[] = [];
-  const c = makeCastle(l), solid = c.blocks.filter(b => !b.fixed && b.tag !== 'chapel'), gy = l.id === 'crag' ? 14 : 0;
+  const c = makeCastle(l), solid = c.blocks.filter(b => !b.fixed && b.tag !== 'chapel' && b.c[0] > (l.behind ?? -99)), gy = l.id === 'crag' ? 14 : 0;
   for (const type of l.engines) for (const [di, d] of DES[type].entries()) {
     if (type === 'ram') { const e = buildEngine('ram', d); if (e.cost > l.budget) continue; for (const z of [0, 1.5]) { jobs.push(() => { tried++; const n = play(l, s => { const front = Math.min(...c.blocks.filter(b => !b.fixed && b.lo[1] < d.aim! + 2 && b.lo[2] < z + .5 && b.hi[2] > z - .5).map(b => b.lo[0])); const q = buildEngine('ram', d); s.setEngine(q, { x: front - 4.2, y: 0, z, yaw: 0 }); s.fire(); }); if (n) wins.push({ type, design: di, ammo: '-', ty: d.aim ?? 1.2, tz: z, dist: 0, shots: n, cost: e.cost }); }); } continue; }
     const f = shoot(type, d); if (!f || !f.ok || f.cost > l.budget) continue;
