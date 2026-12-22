@@ -10,7 +10,7 @@ export class Sound {
     this.rumble = loop(this.brown, 'lowpass', 170, 0.4); this.fire = loop(this.noise, 'bandpass', 900, 0.5); this.wind = loop(this.brown, 'bandpass', 380, 0.6); this.wind.gain.value = 0.05; this.set();
   }
   set(): void { if (this.ac) this.out.gain.setTargetAtTime(this.mute ? 0 : this.volume, this.ac.currentTime, 0.05); }
-  sleep(): void { void this.ac?.suspend(); } wake(): void { if (this.ac && !this.mute) void this.ac.resume(); }
+  sleep(): void { void this.ac?.suspend(); } wake(): void { void this.ac?.resume(); }
   /** A burst of filtered noise that sweeps down, with an optional thud under it. */
   private burst(v: number, f0: number, f1: number, len: number, thud = 0, type: BiquadFilterType = 'lowpass', Q = 0.7, at = 0): void {
     const a = this.ac; if (!a || this.mute || v < 0.01) return; const t = a.currentTime + at, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = this.noise; f.type = type; f.Q.value = Q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + len); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random() * 2); s.stop(t + len + 0.05);

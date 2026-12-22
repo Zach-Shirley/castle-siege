@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Castle Siege</title>
 <meta name="description" content="Build a siege engine, test it, and bring castles down by finding what holds them up.">
+<meta property="og:title" content="Castle Siege">
+<meta property="og:description" content="Build a siege engine, test it, and bring castles down by finding what holds them up.">
+<meta property="og:image" content="https://zach-shirley.github.io/castle-siege/preview.jpg">
 <meta name="theme-color" content="#140f10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%238c1c2b'/%3E%3Cpath d='M14 50V24h7v5h6v-5h10v5h6v-5h7v26H37V41a5 5 0 0 0-10 0v9z' fill='%23f6ece4'/%3E%3C/svg%3E">
 </head>
 <body>
 <canvas id="view" aria-label="The battlefield"></canvas>
 <div id="shade"></div>
-<div id="ui"></div>
+<div id="ui"><p id="load" style="position:absolute;inset:0;margin:auto;height:2em;text-align:center;color:#e9d9cf;font:18px/2 Georgia,serif">Loading the field…</p><noscript>This game needs JavaScript.</noscript></div>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
