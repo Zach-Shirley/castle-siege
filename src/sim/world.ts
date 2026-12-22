@@ -35,6 +35,7 @@ export class Siege {
     this.ground = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(400, 2, 400).setTranslation(0, -2, 0).setFriction(0.9), this.ground);
     const n = castle.blocks.length; this.owner = new Int32Array(n).fill(-1); this.colliders = new Array(n).fill(null); this.adj = castle.blocks.map(() => []); this.startPos = castle.blocks.map(b => b.c); this.life = Float32Array.from(castle.blocks, b => MATS[b.mat].shatter * b.mass);
+    this.floorY = Math.min(...castle.blocks.filter(b => !b.fixed).map(b => b.lo[1]), 1e3);
     for (const b of castle.blocks) if (!b.fixed) this.jostle.set(b.id, [(((b.id * 7919) % 101) / 101 - 0.5) * 3.2 * b.mass, 0, (((b.id * 6271) % 103) / 103 - 0.5) * 3.2 * b.mass]);
     castle.bonds.forEach((b, i) => { this.adj[b.a].push(i); this.adj[b.b].push(i); });
     for (const b of castle.blocks) this.attach(b, this.ground, [0, 0, 0], false);
@@ -229,7 +230,15 @@ export class Siege {
     for (const b of this.bodies) if (b) { const s = b.rb.isSleeping(); if (s) { b.v = [0, 0, 0]; b.w = [0, 0, 0]; b.was = null; continue; } if (this.smooth) { const t = b.rb.translation(), r = b.rb.rotation(); b.was = { t: [t.x, t.y, t.z], q: [r.x, r.y, r.z, r.w] }; } awake++; const v = b.rb.linvel(), w = b.rb.angvel(); b.v = [v.x, v.y, v.z]; b.w = [w.x, w.y, w.z]; if (Math.hypot(...b.v) > 0.6) this.lastMove = this.time; }
     this.peak = Math.max(this.peak, awake);
     this.world.step(this.events); this.shocks(); this.impacts(); this.stepFire(); this.judge();
-    if (this.settles > 0 && this.time - this.lastMove > 0.7) { if (this.live && this.reseat()) this.settles--; else this.settles = 0; }
+    if (this.settles > 0 && this.time - this.lastMove > 0.7) { if (this.live && (this.reseat() || this.slump())) this.settles--; else this.settles = 0; }
+  }
+
+  /** Loose stones that have shifted but still balance in a tall stack do not stay up: the lower ones creep outward and the stack slumps. */
+  private slump(): boolean {
+    const at: { o: number; p: V3 }[] = []; for (let o = 0; o < this.bodies.length; o++) { const B = this.bodies[o]; if (!B || !B.blocks.length) continue; const id = B.blocks[0], p = this.pose(id)!.p, a = this.startPos[id]; if (Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) > 0.25) at.push({ o, p }); }
+    const high = at.filter(q => q.p[1] > this.floorY + 4.5); if (high.length < 4) return false; let x = 0, z = 0; for (const q of high) { x += q.p[0] / high.length; z += q.p[2] / high.length; }
+    for (const { o, p } of at) { const dx = p[0] - x, dz = p[2] - z, l = Math.hypot(dx, dz); if (l > 5) continue; const id = this.bodies[o]!.blocks[0], rb = this.bodies[o]!.rb, k = (1.2 + ((id * 7919) % 101) / 101 * 2.6) * rb.mass() / (l + 0.4); rb.applyImpulse({ x: dx * k, y: 0, z: dz * k }, true); }
+    this.lastMove = this.time; return true;
   }
 
   /** A big piece that stops suddenly breaks up under its own weight. */
@@ -291,6 +300,7 @@ export class Siege {
   }
   /** Overloaded stones do not part cleanly: each gets a small sideways shove, always the same for the same stone. */
   private jostle = new Map<number, V3>();
+  private floorY = 0;
   standing(i: number): boolean { const b = this.castle.bonds[i]; return this.owner[b.a] === -1 && this.owner[b.b] === -1; }
 
   /** True when nothing important is moving. */
