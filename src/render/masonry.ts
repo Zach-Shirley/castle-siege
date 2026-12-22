@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { FACES, MATS, type Block, type Look, type V3 } from '../sim/castle.ts';
 import { colorOf, type Region } from './land.ts';
 import type { Siege } from '../sim/world.ts';
-import { NOISE } from './stage.ts';
+import { NOISE, NZ } from './stage.ts';
 
 function bevelled(b: Block): THREE.BufferGeometry {
   const thin = b.mat === 'gold' ? 0.32 : b.mat === 'earth' && b.hi[1] <= 0.01 && b.hi[0] - b.lo[0] > 40 ? 0 : 1, v = b.verts.map(p => [(p[0] - b.c[0]) * thin, (p[1] - b.c[1]) * (thin ? 1 : 0), (p[2] - b.c[2]) * thin] as V3), small = Math.min(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]), e = Math.min(0.055, small * 0.12), wood = b.mat === 'timber' || b.mat === 'rotten' || b.mat === 'gold';
@@ -49,7 +49,7 @@ export class Masonry {
     this.siege = siege;
     const bl = siege.castle.blocks, geos = bl.map(b => b.mat === 'earth' && !(b.hi[1] <= 0.01 && b.hi[0] - b.lo[0] > 40) ? rock(b) : bevelled(b)), vc = geos.reduce((s, g) => s + g.attributes.position.count, 0);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
-    mat.onBeforeCompile = q => { q.uniforms.hot = this.hot;
+    mat.onBeforeCompile = q => { q.uniforms.nz = NZ; q.uniforms.hot = this.hot;
       q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lp;varying vec3 nn;varying vec2 kd;varying float up;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlp=position;nn=normal;kd=uv;up=normal.y;').replace('#include <uv_vertex>', '');
       q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 lp;varying vec3 nn;varying vec2 kd;varying float up;uniform float hot;' + NOISE + `
 float relief(vec3 p){float s=fract(kd.y)*37.,o;if(kd.x>.5&&kd.x<1.5){float ax=floor(kd.y);vec3 q=ax<.5?p.xyz:ax<1.5?p.yxz:p.zyx;o=fbm(vec3(q.x*.9,q.y*11.,q.z*11.)+s)*.5;}else if(kd.x>3.5&&kd.x<4.5){o=.25+.6*vn(vec3(p.x*13.,p.y*2.2,p.z*13.)+s)-.35*smoothstep(.75,1.,fract(p.y*1.5));}else if(kd.x>4.5&&kd.x<5.5){float v=p.y*3.1,r=floor(v);float a=abs(nn.x)>abs(nn.z)?p.z:p.x;float c=a*2.7+r*.5;o=.35+.4*h31(vec3(floor(c),r,s))-.5*smoothstep(.72,1.,fract(-v))-.3*smoothstep(.42,.5,abs(fract(c)-.5));}else{o=fbm(p*3.1+s)*.7+vn(p*13.+s)*.3;@@}return o;}`.replace('@@', ['', 'if(kd.x<.5){float v=p.y*4.2,r=floor(v),a=abs(nn.x)>abs(nn.z)?p.z:p.x,c=a*2.+r*.5;o=o*.45+.34-.42*max(smoothstep(.40,.48,abs(fract(v)-.5)),smoothstep(.44,.49,abs(fract(c)-.5)))+.16*h31(vec3(floor(c),r,s));}', 'if(kd.x<.5)o=o*.6+.42*vn(vec3(p.x*.4,p.y*7.+s,p.z*.4));', 'if(kd.x<.5)o=o*.8+.1-.45*smoothstep(.62,.8,vn(p*9.+s));'][region.grain]))

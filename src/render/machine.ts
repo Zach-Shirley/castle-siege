@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Engine } from '../sim/engines.ts';
 import { AMMO, radiusOf } from '../sim/engines.ts';
 import type { Place } from '../sim/world.ts';
-import { NOISE } from './stage.ts';
+import { NOISE, NZ } from './stage.ts';
 import { heat } from './masonry.ts';
 
 const SCALED = `#include <begin_vertex>
@@ -19,7 +19,7 @@ const bump = (k: string): string => `float fw=length(fwidth(lp)),fd=1./(1.+fw*fw
 /** Hewn timber: long grain, knots and splits down the sides, growth rings on the cut ends. */
 export function woodMaterial(color: number, ends = true): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.84 });
-  m.onBeforeCompile = q => {
+  m.onBeforeCompile = q => { q.uniforms.nz = NZ;
     q.vertexShader = q.vertexShader.replace('#include <common>', HEAD).replace('#include <begin_vertex>', SCALED);
     q.fragmentShader = q.fragmentShader.replace('#include <common>', HEAD + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
 float hh;if(${ends ? 'abs(nn.x)>.8' : 'false'}){float rr=length(lp.yz+vec2(.02,.03))+vn(lp*9.+sd)*.02;hh=.5+.35*sin(rr*150.);hh-=.5*smoothstep(.75,.95,vn(vec3(atan(lp.z,lp.y)*2.6,1.,sd)));diffuseColor.rgb*=vec3(1.05,.92,.74)*(.62+.5*hh);}
@@ -30,13 +30,13 @@ else{vec3 g=vec3(lp.x*1.1+sd,lp.y*17.,lp.z*17.);float gr=fbm(g),split=smoothstep
 /** Three-strand laid rope. */
 function ropeMaterial(color: number, coil = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color, roughness: 1 });
-  m.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', HEAD).replace('#include <begin_vertex>', SCALED); q.fragmentShader = q.fragmentShader.replace('#include <common>', HEAD + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
+  m.onBeforeCompile = q => { q.uniforms.nz = NZ; q.vertexShader = q.vertexShader.replace('#include <common>', HEAD).replace('#include <begin_vertex>', SCALED); q.fragmentShader = q.fragmentShader.replace('#include <common>', HEAD + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
 float tw=${coil ? 'atan(lp.z,lp.y)*9.+lp.x*60.' : 'atan(nn.z,nn.x)*3.+lp.y*34.'},hh=pow(abs(sin(tw*.5)),.6);diffuseColor.rgb*=.34+.78*hh*(.75+.4*vn(lp*40.+sd));`).replace('#include <normal_fragment_maps>', bump('.02')); }; return m;
 }
 /** Forged iron: hammer marks and rust in the hollows. */
 function ironMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0x4b4745, roughness: 0.52, metalness: 0.72 });
-  m.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', HEAD).replace('#include <begin_vertex>', SCALED); q.fragmentShader = q.fragmentShader.replace('#include <common>', HEAD + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\nfloat hh=vn(lp*17.+sd),ru=smoothstep(.5,.74,fbm(lp*6.+sd));diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.6*hh),vec3(.17,.066,.027),ru*.72);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness+.35*smoothstep(.5,.74,fbm(lp*6.+sd));').replace('#include <normal_fragment_maps>', bump('.03')); }; return m;
+  m.onBeforeCompile = q => { q.uniforms.nz = NZ; q.vertexShader = q.vertexShader.replace('#include <common>', HEAD).replace('#include <begin_vertex>', SCALED); q.fragmentShader = q.fragmentShader.replace('#include <common>', HEAD + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\nfloat hh=vn(lp*17.+sd),ru=smoothstep(.5,.74,fbm(lp*6.+sd));diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.6*hh),vec3(.17,.066,.027),ru*.72);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness+.35*smoothstep(.5,.74,fbm(lp*6.+sd));').replace('#include <normal_fragment_maps>', bump('.03')); }; return m;
 }
 /** Square beam with its long edges taken off, one unit in each direction. */
 function beamGeometry(): THREE.BufferGeometry {
