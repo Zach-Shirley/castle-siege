@@ -35,10 +35,10 @@ export class View {
   /** Shift the picture so panels do not sit on top of the action. */
   private offset(): void { const l = this.inset.left - this.inset.right, b = this.inset.bottom - (this.inset.top ?? 0); this.cam.setViewOffset(this.w, this.h, -l / 2, b / 2, this.w, this.h); }
   load(level: Level, siege: Siege): void {
-    this.clear(); this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, !!this.stage.mood.snow); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
+    this.clear(); this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low, this.gl); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, this.stage.region, this.stage.mood.lit ?? 1); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
   }
   /** Replace the castle but keep the land and the camera. */
-  swap(siege: Siege): void { this.masonry?.group.removeFromParent(); this.masonry?.dispose(); this.siege = siege; siege.smooth = true; this.masonry = new Masonry(siege, !!this.stage!.mood.snow); this.stage!.scene.add(this.masonry.group); if (this.stressOn) this.masonry.setStress(true); }
+  swap(siege: Siege): void { this.masonry?.group.removeFromParent(); this.masonry?.dispose(); this.siege = siege; siege.smooth = true; this.masonry = new Masonry(siege, this.stage!.region, this.stage!.mood.lit ?? 1); this.stage!.scene.add(this.masonry.group); if (this.stressOn) this.masonry.setStress(true); }
   clear(): void { this.dropTraces(); this.mark(null); this.watching = this.followed = null; for (const m of this.shots.values()) m.removeFromParent(); this.shots.clear(); this.machine?.dispose(); this.masonry?.dispose(); this.dust?.dispose(); this.stage?.dispose(); this.machine = null; this.stage = null; this.masonry = null; }
   engineNow: Engine | null = null; ammoNow = 'granite';
   setMachine(e: Engine | null, ammo = 'granite'): void { if (this.machine) { this.machine.group.removeFromParent(); this.machine.dispose(); this.machine = null; } this.engineNow = e; this.ammoNow = ammo; if (!e || !this.stage || !this.siege) return; this.machine = new Machine(e, ammo); this.machine.place(this.siege.place); this.machine.stress = this.stressOn; this.stage.scene.add(this.machine.group); }
@@ -46,7 +46,7 @@ export class View {
 
   private spot(mode: CamMode): { t: THREE.Vector3; d: number; yaw: number; pitch: number } {
     const s = this.siege!, l = this.level!, p = s.place, tall = Math.min(1.25, Math.max(1, 1.05 / Math.max(0.45, this.cam.aspect))), v = l.view ?? { r: 38, h: 13 }, portrait = this.cam.aspect < 0.8 ? 1.45 : 1;
-    if (mode === 'castle') return { t: new THREE.Vector3(0, v.h * 0.42, 0), d: v.r * tall * portrait * 1.1, yaw: Math.PI + 0.72, pitch: 0.24 };
+    if (mode === 'castle') return { t: new THREE.Vector3(0, v.h * 0.42, 0), d: v.r * tall * portrait * 1.1, yaw: Math.PI + 0.72, pitch: v.pitch ?? 0.11 };
     if (mode === 'over') { const mid = p.x / 2; return { t: new THREE.Vector3(mid, 3, p.z / 2), d: Math.max(46, Math.abs(p.x) * 1.02) * tall * portrait, yaw: Math.PI / 2 - 0.25, pitch: 0.5 }; }
     const big = s.engine?.type === 'trebuchet' ? 1 : s.engine?.type === 'ram' ? 0.85 : 0.6; return { t: new THREE.Vector3(p.x + (s.engine?.type === 'ram' ? 1.5 : 0), 3.4 * big, p.z), d: 27 * big * tall * portrait, yaw: Math.PI - 0.95, pitch: 0.17 };
   }
