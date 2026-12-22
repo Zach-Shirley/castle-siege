@@ -13,7 +13,7 @@ export const MATS: Record<MatId, Mat> = {
   earth: { name: 'Bedrock', density: 2600, E: 2e10, tension: 1e9, shear: 1e9, crush: 1e10, tough: 1e9, shatter: 1e9, color: 0x5d5a50, burns: 0 },
 };
 export type V3 = [number, number, number];
-export interface Block { id: number; mat: MatId; verts: V3[]; c: V3; vol: number; mass: number; lo: V3; hi: V3; fixed: boolean; tag: string; box: { h: V3; yaw: number } | null }
+export interface Block { id: number; mat: MatId; verts: V3[]; c: V3; vol: number; mass: number; lo: V3; hi: V3; fixed: boolean; tag: string; box: { h: V3; yaw: number } | null; /** Looks only: an arrow slit facing this way (radians). */ slit?: number }
 export interface Bond { a: number; b: number; p: V3; n: V3; t: V3; area: number; w: number; h: number; mat: MatId; scale: number }
 
 // corner order: bottom ring 0-3 (counter-clockwise seen from above), top ring 4-7
@@ -66,13 +66,13 @@ export class Castle {
   /** Round tower of wedge-shaped blocks. `skip(angle in degrees, y)` leaves holes. */
   ring(cx: number, cz: number, r: number, thick: number, y: number, h: number, n: number, o: { mat?: MatId; course?: number; skip?: (a: number, y: number) => boolean; merlons?: boolean; matAt?: (a: number, y: number) => MatId; taper?: number } = {}): void {
     const k = Math.max(1, Math.round(h / (o.course ?? 1))), ch = h / k;
-    const seg = (a0: number, a1: number, y0: number, y1: number, r0: number): void => {
+    const seg = (a0: number, a1: number, y0: number, y1: number, r0: number, slit = false): void => {
       const mid = ((a0 + a1) / 2 * 180 / Math.PI + 360) % 360, m = o.matAt?.(mid, (y0 + y1) / 2) ?? o.mat ?? 'stone'; if (o.skip?.(mid, (y0 + y1) / 2)) return;
       const p = (a: number, q: number): [number, number] => [cx + Math.cos(a) * q, cz + Math.sin(a) * q];
       const A = p(a0, r0), B = p(a1, r0), C = p(a1, r0 - thick), E = p(a0, r0 - thick);
-      this.hexa([[...A, y0], [...B, y0], [...C, y0], [...E, y0], [...A, y1], [...B, y1], [...C, y1], [...E, y1]].map(v => [v[0], v[2], v[1]] as V3), m);
+      this.hexa([[...A, y0], [...B, y0], [...C, y0], [...E, y0], [...A, y1], [...B, y1], [...C, y1], [...E, y1]].map(v => [v[0], v[2], v[1]] as V3), m).slit = slit ? (a0 + a1) / 2 : undefined;
     };
-    for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const o0 = (j % 2) / 2, a0 = (i + o0) / n * 2 * Math.PI, a1 = (i + 1 + o0) / n * 2 * Math.PI; seg(a0, a1, y + j * ch, y + (j + 1) * ch, r - (o.taper ?? 0) * j); }
+    for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const o0 = (j % 2) / 2, a0 = (i + o0) / n * 2 * Math.PI, a1 = (i + 1 + o0) / n * 2 * Math.PI; seg(a0, a1, y + j * ch, y + (j + 1) * ch, r - (o.taper ?? 0) * j, j % 4 === 3 && j < k - 1 && (i + (j >> 2) * 2) % 4 === 2); }
     if (o.merlons) for (let i = 0; i < n; i += 2) seg(i / n * 2 * Math.PI, (i + 1) / n * 2 * Math.PI, y + h, y + h + 0.8, r - (o.taper ?? 0) * (k - 1));
   }
   /** Arch in the vertical plane through (x0,z0)-(x1,z1), springing at height y. Filled up level with a flat top. */

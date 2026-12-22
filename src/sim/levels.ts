@@ -19,7 +19,7 @@ export function tower(c: Castle, x: number, z: number, w: number, d: number, y: 
   const n = Math.max(1, Math.round(h / (o.course ?? 1))), ch = h / n, bl = o.len ?? 1.5;
   for (let r = 0; r < n; r++) {
     const yy = y + r * ch, flip = r % 2 === 1;
-    const put = (x0: number, z0: number, sx: number, sz: number): void => { const long = sx > sz, L = long ? sx : sz, k = Math.max(1, Math.round(L / bl)); for (let i = 0; i < k; i++) { const bx = long ? x0 + L * i / k : x0, bz = long ? z0 : z0 + L * i / k, ax = long ? L / k : sx, az = long ? sz : L / k, cx = bx + ax / 2, cz = bz + az / 2, cy = yy + ch / 2; if (o.skip?.(cx, cy, cz)) continue; c.box(bx, yy, bz, ax, ch, az, o.matAt?.(cx, cy, cz) ?? o.mat ?? 'stone'); } };
+    const put = (x0: number, z0: number, sx: number, sz: number): void => { const long = sx > sz, L = long ? sx : sz, k = Math.max(1, Math.round(L / bl)); for (let i = 0; i < k; i++) { const bx = long ? x0 + L * i / k : x0, bz = long ? z0 : z0 + L * i / k, ax = long ? L / k : sx, az = long ? sz : L / k, cx = bx + ax / 2, cz = bz + az / 2, cy = yy + ch / 2; if (o.skip?.(cx, cy, cz)) continue; const b = c.box(bx, yy, bz, ax, ch, az, o.matAt?.(cx, cy, cz) ?? o.mat ?? 'stone'), mid = long ? Math.abs(cx - x) < ax * 0.51 && cx < x + 0.01 : Math.abs(cz - z) < az * 0.51 && cz < z + 0.01; if (mid && r % 4 === 2 && ch > 0.8 && b.mat !== 'rubble') b.slit = long ? Math.PI / 2 : 0; } };
     const X = x - w / 2, Z = z - d / 2;
     if (flip) { put(X, Z, w, t); put(X, Z + d - t, w, t); put(X, Z + t, t, d - 2 * t); put(X + w - t, Z + t, t, d - 2 * t); }
     else { put(X, Z, t, d); put(X + w - t, Z, t, d); put(X + t, Z, w - 2 * t, t); put(X + t, Z + d - t, w - 2 * t, t); }
@@ -79,7 +79,7 @@ export const LEVELS: Level[] = [
       c.wall(0, -20, 0, -8.7, 0, 6, 1.6, { merlons: true }); c.wall(0, 8.7, 0, 20, 0, 6, 1.6, { merlons: true }); },
     goals: [banner('Bring down the gatehouse banner')], engines: ['trebuchet', 'ballista'], ammo: ['granite', 'iron'], budget: 480, shots: 8, dist: [40, 140], side: 5, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 3, cost: 380 } },
 
-  { id: 'ram', name: 'Under the Arrow Slits', ask: 'Where should a ram strike?', hint: 'Low hits meet the most weight. Look for the joint between two kinds of stone.', sky: 'storm',
+  { id: 'ram', name: 'The Foot of the Tower', ask: 'Where should a ram strike?', hint: 'Low hits meet the most weight. Look for the joint between two kinds of stone.', sky: 'storm',
     build: c => { base(c); tower(c, 0, 0, 6, 6, 0, 13, 1.1, { matAt: (x, y) => y < 1 ? 'fine' : y < 3 && x < -1 ? 'rubble' : 'stone' }); cap(c, 0, 0, 6, 6, 13); c.wall(0, 3, 0, 16, 0, 7, 1.4, { merlons: true }); c.wall(0, -16, 0, -3, 0, 7, 1.4, { merlons: true }); },
     goals: [banner()], engines: ['ram'], ammo: ['granite'], budget: 420, shots: 5, dist: [6.6, 12], side: 3, start: { engine: 'ram', dist: 7.2 }, par: { shots: 2, cost: 300 } },
 
