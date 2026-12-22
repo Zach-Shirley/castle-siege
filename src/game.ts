@@ -8,7 +8,7 @@ export type Phase = 'setup' | 'test' | 'fire' | 'won' | 'lost';
 export interface Trial { id: number; name: string; type: EngineType; params: Params; ammo: string; cost: number; speed: number; range: number; apex: number; energy: number; strain: number; broke: number; path: number[]; notes: string[]; real: boolean }
 
 export class Game {
-  level: Level; siege: Siege; free: boolean; phase: Phase = 'setup'; type: EngineType; params: Partial<Record<EngineType, Params>> = {}; ammo: string; dist: number; side = 0; used = 0; engine!: Engine; trials: Trial[] = []; goals: GoalState[]; lastShot: Shot | null = null; private t = 0; private wonAt = -1; private serial = 0; stars = [false, false, false]; reason = ''; spent = 0; /** One plain sentence about the last shot. */ said = ''; private before = [0, 0, 0]; private seenShots = 0; tests = 0;
+  level: Level; siege: Siege; free: boolean; phase: Phase = 'setup'; type: EngineType; params: Partial<Record<EngineType, Params>> = {}; ammo: string; dist: number; side = 0; used = 0; engine!: Engine; trials: Trial[] = []; goals: GoalState[]; lastShot: Shot | null = null; private t = 0; private wonAt = -1; private serial = 0; stars = [false, false, false]; reason = ''; spent = 0; /** One plain sentence about the last shot. */ said = ''; private before = [0, 0]; private seenShots = 0; tests = 0;
   onEngine: () => void = () => {}; onPhase: () => void = () => {}; onLaunch: (s: Shot) => void = () => {}; onTrial: (t: Trial) => void = () => {};
   constructor(level: Level, castle: Castle, free: boolean, saved: Partial<Record<EngineType, Params>>) {
     this.level = level; this.free = free; this.siege = new Siege(castle); for (const e of level.engines) this.params[e] = clampParams(e, { ...(free ? saved[e] : {}) }); this.type = level.start.engine; if (level.start.params) this.params[this.type] = clampParams(this.type, level.start.params); this.ammo = level.ammo[0]; this.dist = level.start.dist; this.goals = judgeGoals(this.siege, level.goals); this.rebuild();
@@ -33,7 +33,7 @@ export class Game {
 
   shoot(test: boolean): boolean {
     if (this.phase !== 'setup' || !test && (this.overBudget || this.left <= 0)) return false; if (this.type === 'ram' && test) return false;
-    this.rebuild(); this.phase = test ? 'test' : 'fire'; if (test) this.tests++; else { this.used++; this.spent = Math.max(this.spent, this.engine.cost); } this.t = 0; this.before = [this.siege.fallen, this.siege.brokenJoints, this.siege.wrecked]; this.lastShot = null; this.seenShots = this.siege.shots.length; this.siege.fire(test); this.onPhase(); return true;
+    this.rebuild(); this.phase = test ? 'test' : 'fire'; if (test) this.tests++; else { this.used++; this.spent = Math.max(this.spent, this.engine.cost); } this.t = 0; this.said = ''; this.before = [this.down(), this.siege.brokenJoints]; this.lastShot = null; this.seenShots = this.siege.shots.length; this.siege.fire(test); this.onPhase(); return true;
   }
   /** Advance one fixed step. */
   step(): void {
@@ -45,25 +45,27 @@ export class Game {
     const met = this.goals.every(g => g.met), spare = this.goals.some(g => g.goal.kind === 'spare');
     if (!this.free && met && !spare) { if (this.wonAt < 0) this.wonAt = this.t; } else this.wonAt = -1;
     const calm = s.calm && this.t > 1.5 || this.t > 45;
-    if (this.wonAt >= 0 && (this.t - this.wonAt > 2.4 || calm)) { this.record(true); this.finish(true); return; }
-    if (calm) { this.goals = judgeGoals(s, this.level.goals); this.said = this.verdict(false); this.record(true); const lost = this.goals.find(g => g.failed); if (!this.free && lost) { this.reason = lost.goal.kind === 'spare' ? 'You were asked to leave that standing.' : ''; this.finish(false); } else if (!this.free && this.goals.every(g => g.met)) this.finish(true); else if (this.left <= 0) { this.reason = 'Out of shots.'; this.finish(false); } else { this.phase = 'setup'; this.tidy(); this.rebuild(); this.onPhase(); } }
+    if (this.wonAt >= 0 && (this.t - this.wonAt > 6 || calm)) { this.record(true); this.finish(true); return; }
+    if (calm) { this.goals = judgeGoals(s, this.level.goals); this.said = this.goals.every(g => g.met) ? '' : this.verdict(false); this.record(true); const lost = this.goals.find(g => g.failed); if (!this.free && lost) { this.reason = lost.goal.kind === 'spare' ? 'You were asked to leave that standing.' : ''; this.finish(false); } else if (!this.free && this.goals.every(g => g.met)) this.finish(true); else if (this.left <= 0) { this.reason = 'Out of shots.'; this.finish(false); } else { this.phase = 'setup'; this.tidy(); this.rebuild(); this.onPhase(); } }
   }
+  /** Blocks that have really come down, not just worked loose. */
+  private down(): number { const s = this.siege; let n = 0; for (const b of s.castle.blocks) if (!b.fixed && (s.owner[b.id] === -2 || s.owner[b.id] !== -1 && (s.drop(b.id) > 0.6 || s.tilt(b.id) > 40))) n++; return n; }
   /** What happened to that shot, in words a new player can act on. */
   private verdict(test: boolean): string {
-    const s = this.siege, q = this.lastShot, fell = s.fallen - this.before[0] + s.wrecked - this.before[2], opened = s.brokenJoints - this.before[1];
+    const s = this.siege, q = this.lastShot, fell = this.down() - this.before[0], opened = s.brokenJoints - this.before[1];
     if (this.type !== 'ram') {
       if (!q || !q.landed) return 'The shot never reached the castle. Change the release, or add power.';
-      if (q.struck < 0 || q.bounced && s.fallen + s.wrecked <= this.before[0] + this.before[2]) {
+      if (q.struck < 0 || q.bounced && fell <= 0) {
         let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const b of s.castle.blocks) if (!b.fixed && s.owner[b.id] === -1 && b.hi[0] > (this.level.behind ?? -1e9)) { x0 = Math.min(x0, b.lo[0]); x1 = Math.max(x1, b.hi[0]); z0 = Math.min(z0, b.lo[2]); z1 = Math.max(z1, b.hi[2]); }
         const [x, , z] = q.landed, m = (v: number): string => `${Math.max(1, Math.round(v))} m`; if (x0 > x1) return 'Nothing left standing there.';
         if (z < z0 - 0.3) return `Missed ${m(z0 - z)} to the left. Move Sideways to the right.`; if (z > z1 + 0.3) return `Missed ${m(z - z1)} to the right. Move Sideways to the left.`;
-        if (x < x0) return `Landed ${m(x0 - x)} short. Lower the Distance, or give it more power.`; if (x > x1) return `Flew over and landed ${m(x - x1)} past the castle. Raise the Distance.`; return 'It went through a gap and touched nothing. Move a little to one side.';
+        if (x < x0) return `Landed ${m(x0 - x)} short. Lower the Distance, or give it more power.`; if (x > x1) return `Flew over and landed ${m(x - x1)} past the castle. Raise the Distance.`; return 'It landed among the walls without touching one. Change Distance or Sideways a little.';
       }
       const b = s.castle.blocks[q.struck], up = q.landed && Math.hypot(q.landed[0] - b.c[0], q.landed[1] - b.c[1]) < 3 ? q.landed[1] : b.c[1], at = `${Math.max(1, Math.round(up))} m up`; if (test) return `This would hit ${at}. Fire when that is where you want it.`;
-      if (fell <= 0 && opened <= 0) { if (q.ammo.fire) return b.mat === 'timber' || b.mat === 'rotten' ? 'The fire went out before it took hold. Try again in the same place.' : 'Stone does not burn. Aim the fire at timber.'; return b.mat === 'timber' || b.mat === 'rotten' ? `Hit timber ${at}, but it only bent. Try fire, or something heavier.` : `Hit ${at}, but the wall held. Try a heavier shot, more speed, or a weaker spot.`; }
-      if (fell <= 0) return `Hit ${at} and cracked ${opened} joint${opened > 1 ? 's' : ''}. Hit the same place again.`; return `Hit ${at}. ${fell} stone${fell > 1 ? 's' : ''} came down. Look at what is still holding it up.`.replace('stones', b.mat === 'timber' || b.mat === 'rotten' ? 'pieces' : 'stones');
+      if (fell <= 0 && opened <= 0) { if (q.ammo.fire) return b.mat === 'timber' || b.mat === 'rotten' ? 'The fire went out before it took hold. Try again in the same place.' : 'The fire landed on stone, which does not burn. Get it onto timber.'; return b.mat === 'timber' || b.mat === 'rotten' ? `Hit timber ${at}, but it only bent. Try fire, or something heavier.` : `Hit ${at}, but the wall held. Try a heavier shot, more speed, or a weaker spot.`; }
+      if (fell <= 0) return `Hit ${at} and cracked ${opened} joint${opened > 1 ? 's' : ''}. Hit the same place again.`; return `Hit ${at}. ${fell} stone${fell > 1 ? 's' : ''} came down. What is still holding the rest?`.replace('stones', b.mat === 'timber' || b.mat === 'rotten' ? 'pieces' : 'stones');
     }
-    if (fell <= 0 && opened <= 0) return 'The wall held. Try a longer pull, a heavier log, or a different height.'; return fell > 0 ? `${fell} stone${fell > 1 ? 's' : ''} came down. Swing again at the gap.` : `Cracked ${opened} joint${opened > 1 ? 's' : ''}. Swing again in the same place.`;
+    if (!this.engine.hits.length) return 'The log swung through and touched nothing solid. Move Sideways to a part that still stands.'; if (fell <= 0 && opened <= 0) return 'The wall held. Try a longer pull, a heavier log, or a different height.'; return fell > 0 ? `${fell} stone${fell > 1 ? 's' : ''} came down. Swing again at the gap.` : `Cracked ${opened} joint${opened > 1 ? 's' : ''}. Swing again in the same place.`;
   }
   /** Old shot stays where it fell; only the last few are kept. */
   private tidy(): void { const s = this.siege; while (s.shots.length > 5) s.forget(s.shots[0]); this.seenShots = s.shots.length; }
