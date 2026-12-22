@@ -1,5 +1,5 @@
 // Castles are built from convex eight-cornered blocks. Mortar joints are found from faces that touch.
-export type MatId = 'stone' | 'fine' | 'rubble' | 'timber' | 'slate' | 'gold' | 'earth' | 'rotten';
+export type MatId = 'stone' | 'fine' | 'rubble' | 'timber' | 'slate' | 'gold' | 'earth' | 'rotten' | 'thatch' | 'shingle';
 export interface Mat { name: string; density: number; E: number; tension: number; shear: number; crush: number; tough: number; shatter: number; color: number; burns: number }
 /** tension/shear/crush in Pa, tough in J per m² of joint, shatter in J per kg of block. */
 export const MATS: Record<MatId, Mat> = {
@@ -9,11 +9,17 @@ export const MATS: Record<MatId, Mat> = {
   timber: { name: 'Timber', density: 700, E: 5e9, tension: 2.4e6, shear: 1.8e6, crush: 9e6, tough: 5000, shatter: 38, color: 0x94795a, burns: 1 },
   rotten: { name: 'Old timber', density: 600, E: 2e9, tension: 8e5, shear: 6e5, crush: 4e6, tough: 1300, shatter: 14, color: 0x6a5b49, burns: 1.6 },
   slate: { name: 'Slate', density: 1400, E: 3e9, tension: 1.5e5, shear: 2.5e5, crush: 3e6, tough: 700, shatter: 5, color: 0x4a4d57, burns: 0 },
+  // roofs are hollow frames, so they weigh far less than their outline suggests
+  thatch: { name: 'Thatch', density: 130, E: 1e9, tension: 3e5, shear: 3e5, crush: 2e6, tough: 900, shatter: 6, color: 0xb0905a, burns: 2 },
+  shingle: { name: 'Shingle roof', density: 380, E: 2e9, tension: 3e5, shear: 3e5, crush: 3e6, tough: 900, shatter: 6, color: 0x5a4a44, burns: 0.8 },
   gold: { name: 'Banner post', density: 900, E: 5e9, tension: 6e5, shear: 6e5, crush: 8e6, tough: 1500, shatter: 1e9, color: 0x8a1f28, burns: 0 },
   earth: { name: 'Bedrock', density: 2600, E: 2e10, tension: 1e9, shear: 1e9, crush: 1e10, tough: 1e9, shatter: 1e9, color: 0x5d5a50, burns: 0 },
 };
 export type V3 = [number, number, number];
-export interface Block { id: number; mat: MatId; verts: V3[]; c: V3; vol: number; mass: number; lo: V3; hi: V3; fixed: boolean; tag: string; box: { h: V3; yaw: number } | null; /** Looks only: an arrow slit facing this way (radians). */ slit?: number }
+export interface Block { id: number; mat: MatId; verts: V3[]; c: V3; vol: number; mass: number; lo: V3; hi: V3; fixed: boolean; tag: string; box: { h: V3; yaw: number } | null; /** Looks only: an arrow slit facing this way (radians). */ slit?: number; /** Looks only: small fittings that ride on this block. */ trim?: Trim[] }
+/** Decoration in world coordinates: p is the middle, s the full size. It has no weight and never touches anything. */
+export interface Trim { shape: 'box' | 'cone' | 'cyl' | 'ball' | 'pane'; look: Look; p: V3; s: V3; yaw: number }
+export type Look = 'iron' | 'glow' | 'cloth' | 'dark' | 'leaf' | 'pale' | 'gilt' | 'wood' | 'same';
 export interface Bond { a: number; b: number; p: V3; n: V3; t: V3; area: number; w: number; h: number; mat: MatId; scale: number }
 
 // corner order: bottom ring 0-3 (counter-clockwise seen from above), top ring 4-7
@@ -104,6 +110,22 @@ export class Castle {
     for (let i = 0; i < steps; i++) { const a = r * (1 - i / steps), b = r * (1 - (i + 1) / steps) + 0.06, y0 = y + h * i / steps, y1 = y + h * (i + 1) / steps, c = Math.cos(yaw), s = Math.sin(yaw);
       const q = (rr: number, yy: number): V3[] => ([[-1, 1], [1, 1], [1, -1], [-1, -1]] as const).map(([u, w]) => [cx + (c * u + s * w) * rr, yy, cz + (-s * u + c * w) * rr]);
       this.hexa([...q(a, y0), ...q(b, y1)], mat); }
+  }
+  /** Hang a fitting on a block. Looks only. */
+  trim(b: Block, shape: Trim['shape'], look: Look, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0): Block { (b.trim ??= []).push({ shape, look, p: [x, y, z], s: [sx, sy, sz], yaw }); return b; }
+  /** Four-sided roof or dome: square slabs that follow a list of [half width, height] pairs. */
+  roof4(cx: number, cz: number, prof: [number, number][], mat: MatId = 'shingle', dz = 1): Block[] {
+    const q = (r: number, y: number): V3[] => ([[-1, 1], [1, 1], [1, -1], [-1, -1]] as const).map(([u, w]) => [cx + u * r, y, cz + w * r * dz]);
+    return prof.slice(1).map((p, i) => this.hexa([...q(...prof[i]), ...q(...p)], mat));
+  }
+  /** Round roof of n wedges, with a flat tip wide enough to carry a banner. */
+  cone(cx: number, cz: number, r: number, y: number, h: number, n: number, mat: MatId = 'shingle', tip = 0.45): void {
+    const p = (a: number, q: number, yy: number): V3 => [cx + Math.cos(a) * q, yy, cz + Math.sin(a) * q];
+    for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI; this.hexa([p(a, r, y), p(b, r, y), p(b, 0.1, y), p(a, 0.1, y), p(a, tip, y + h), p(b, tip, y + h), p(b, 0.1, y + h), p(a, 0.1, y + h)], mat); }
+  }
+  /** Pitched roof with its ridge along x. */
+  gable(x0: number, x1: number, z0: number, z1: number, y: number, h: number, mat: MatId, n = Math.round((x1 - x0) / 2), ridge = 0.5): Block[] {
+    const m = (z0 + z1) / 2, k = ridge / 2, out: Block[] = []; for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n; out.push(this.hexa([[a, y, z1], [b, y, z1], [b, y, z0], [a, y, z0], [a, y + h, m + k], [b, y + h, m + k], [b, y + h, m - k], [a, y + h, m - k]], mat)); } return out;
   }
   /** The thing to bring down: a banner on a post. */
   banner(x: number, y: number, z: number, tag = 'banner'): Block { return this.box(x - 0.2, y, z - 0.2, 0.4, 2.4, 0.4, 'gold', 0, tag); }
