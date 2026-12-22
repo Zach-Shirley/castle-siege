@@ -34,7 +34,7 @@ export class Masonry {
     mat.onBeforeCompile = q => {
       q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lp;varying vec2 kd;varying float up;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlp=position;kd=uv;up=normal.y;').replace('#include <uv_vertex>', '');
       q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 lp;varying vec2 kd;varying float up;' + NOISE + `
-float relief(vec3 p){float s=fract(kd.y)*37.;if(kd.x>.5&&kd.x<1.5){float ax=floor(kd.y);vec3 q=ax<.5?p.xyz:ax<1.5?p.yxz:p.zyx;return fbm(vec3(q.x*.9,q.y*11.,q.z*11.)+s)*.5;}return fbm(p*3.1+s)*.7+vn(p*13.+s)*.3;}`)
+float relief(vec3 p){float s=fract(kd.y)*37.,o;if(kd.x>.5&&kd.x<1.5){float ax=floor(kd.y);vec3 q=ax<.5?p.xyz:ax<1.5?p.yxz:p.zyx;o=fbm(vec3(q.x*.9,q.y*11.,q.z*11.)+s)*.5;}else{o=fbm(p*3.1+s)*.7+vn(p*13.+s)*.3;}return o;}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 float sd=fract(kd.y)*37.,r0=relief(lp);if(kd.x<.5){float big=fbm(lp*1.1+sd);diffuseColor.rgb*=.66+.62*r0;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.74,.62),smoothstep(.5,.75,big)*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*1.15,smoothstep(.6,.3,big)*.35);}else if(kd.x<1.5){diffuseColor.rgb*=.5+1.*r0*1.5;}else{float n=fbm(lp*.35+sd);diffuseColor.rgb=mix(diffuseColor.rgb*.8,vec3(.27,.31,.16),smoothstep(.42,.6,n)*step(.7,up));diffuseColor.rgb*=.7+.6*r0;}
 ${snow ? 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.92,.96),smoothstep(.55,.9,up)*.9*step(kd.x,2.5));' : ''}`)

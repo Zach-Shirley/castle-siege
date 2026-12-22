@@ -4,7 +4,7 @@ import type { Level, SkyId } from '../sim/levels.ts';
 
 interface Mood { top: number; low: number; sun: number; sunI: number; az: number; el: number; amb: number; ambI: number; fog: number; fogD: number; grass: [number, number]; cloud: number; exposure: number; snow?: boolean; rain?: boolean }
 export const MOODS: Record<SkyId, Mood> = {
-  dawn: { top: 0x4a6a94, low: 0xf2c3a0, sun: 0xffc48a, sunI: 3.4, az: 215, el: 17, amb: 0x9fb4d8, ambI: 0.95, fog: 0xd9b9a6, fogD: 0.0021, grass: [0x55683a, 0x7c7f4a], cloud: 0.5, exposure: 1.0 },
+  dawn: { top: 0x4a6a94, low: 0xf2c3a0, sun: 0xffcf9e, sunI: 3.7, az: 215, el: 17, amb: 0x9fb4d8, ambI: 0.95, fog: 0xd9b9a6, fogD: 0.0021, grass: [0x55683a, 0x7c7f4a], cloud: 0.5, exposure: 1.2 },
   noon: { top: 0x2f6bb0, low: 0xbcd6ea, sun: 0xfff1d8, sunI: 3.6, az: 230, el: 48, amb: 0xb4cbea, ambI: 1.05, fog: 0xb9cfdf, fogD: 0.0016, grass: [0x4f6d33, 0x7c8c48], cloud: 0.55, exposure: 0.92 },
   gold: { top: 0x3c5a86, low: 0xf6c77c, sun: 0xffb866, sunI: 4.0, az: 200, el: 20, amb: 0x9aa9c8, ambI: 0.9, fog: 0xe0b783, fogD: 0.0019, grass: [0x66702f, 0x97894a], cloud: 0.45, exposure: 1.0 },
   dusk: { top: 0x28345c, low: 0xe8906a, sun: 0xffb184, sunI: 3.5, az: 205, el: 13, amb: 0x8b98c8, ambI: 1.15, fog: 0x8f6a70, fogD: 0.0021, grass: [0x4a5a3c, 0x716a48], cloud: 0.6, exposure: 1.2 },

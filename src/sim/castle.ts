@@ -3,7 +3,7 @@ export type MatId = 'stone' | 'fine' | 'rubble' | 'timber' | 'slate' | 'gold' | 
 export interface Mat { name: string; density: number; E: number; tension: number; shear: number; crush: number; tough: number; shatter: number; color: number; burns: number }
 /** tension/shear/crush in Pa, tough in J per m² of joint, shatter in J per kg of block. */
 export const MATS: Record<MatId, Mat> = {
-  stone: { name: 'Stone', density: 2200, E: 4e9, tension: 1.2e5, shear: 2.2e5, crush: 2.4e6, tough: 5000, shatter: 8, color: 0xa39a8c, burns: 0 },
+  stone: { name: 'Stone', density: 2200, E: 4e9, tension: 1.2e5, shear: 2.2e5, crush: 2.4e6, tough: 5000, shatter: 13, color: 0xa39a8c, burns: 0 },
   fine: { name: 'Dressed stone', density: 2400, E: 8e9, tension: 3e5, shear: 5e5, crush: 5e6, tough: 10000, shatter: 17, color: 0xbfb6a4, burns: 0 },
   rubble: { name: 'Rubble fill', density: 1900, E: 1.5e9, tension: 5e4, shear: 1e5, crush: 9e5, tough: 1800, shatter: 4, color: 0x857a6c, burns: 0 },
   timber: { name: 'Timber', density: 700, E: 5e9, tension: 2.4e6, shear: 1.8e6, crush: 9e6, tough: 5000, shatter: 38, color: 0x94795a, burns: 1 },

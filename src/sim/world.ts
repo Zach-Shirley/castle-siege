@@ -35,6 +35,7 @@ export class Siege {
     this.ground = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(400, 2, 400).setTranslation(0, -2, 0).setFriction(0.9), this.ground);
     const n = castle.blocks.length; this.owner = new Int32Array(n).fill(-1); this.colliders = new Array(n).fill(null); this.adj = castle.blocks.map(() => []); this.startPos = castle.blocks.map(b => b.c); this.life = Float32Array.from(castle.blocks, b => MATS[b.mat].shatter * b.mass);
+    for (const b of castle.blocks) if (!b.fixed) this.jostle.set(b.id, [(((b.id * 7919) % 101) / 101 - 0.5) * 3.2 * b.mass, 0, (((b.id * 6271) % 103) / 103 - 0.5) * 3.2 * b.mass]);
     castle.bonds.forEach((b, i) => { this.adj[b.a].push(i); this.adj[b.b].push(i); });
     for (const b of castle.blocks) this.attach(b, this.ground, [0, 0, 0], false);
     this.stress.solve(6000); this.world.step(); this.releaseLoose();
@@ -227,8 +228,20 @@ export class Siege {
     let awake = 0;
     for (const b of this.bodies) if (b) { const s = b.rb.isSleeping(); if (s) { b.v = [0, 0, 0]; b.w = [0, 0, 0]; b.was = null; continue; } if (this.smooth) { const t = b.rb.translation(), r = b.rb.rotation(); b.was = { t: [t.x, t.y, t.z], q: [r.x, r.y, r.z, r.w] }; } awake++; const v = b.rb.linvel(), w = b.rb.angvel(); b.v = [v.x, v.y, v.z]; b.w = [w.x, w.y, w.z]; if (Math.hypot(...b.v) > 0.6) this.lastMove = this.time; }
     this.peak = Math.max(this.peak, awake);
-    this.world.step(this.events); this.impacts(); this.stepFire(); this.judge();
+    this.world.step(this.events); this.shocks(); this.impacts(); this.stepFire(); this.judge();
     if (this.settles > 0 && this.time - this.lastMove > 0.7) { if (this.live && this.reseat()) this.settles--; else this.settles = 0; }
+  }
+
+  /** A big piece that stops suddenly breaks up under its own weight. */
+  private shocks(): void {
+    for (let o = 0, n = this.bodies.length; o < n; o++) {
+      const B = this.bodies[o]; if (!B || B.blocks.length < 5 || B.quiet > this.time) continue; const v = B.rb.linvel(), w = B.rb.angvel(), dv = Math.hypot(v.x - B.v[0], v.y - B.v[1] + 9.81 * STEP, v.z - B.v[2]) + Math.hypot(w.x - B.w[0], w.y - B.w[1], w.z - B.w[2]) * Math.min(4, Math.cbrt(B.blocks.length) * 0.5); if (dv < 1.1) continue;
+      B.quiet = this.time + 0.12; const seen = new Set<number>(); let cut = 0;
+      for (const id of B.blocks) for (const i of this.adj[id]) { if (seen.has(i) || !this.stress.alive[i]) continue; seen.add(i); const b = this.castle.bonds[i], m = Math.min(this.castle.blocks[b.a].mass, this.castle.blocks[b.b].mass), T = MATS[b.mat].tough * b.area; this.stress.hp[i] -= 0.5 * m * dv * dv / T * (0.25 + ((i * 7919) % 97) / 97); if (this.stress.hp[i] <= 0) { this.cut(i); cut++; } }
+      if (cut) { // burst outward: crushed stone pushes its neighbours aside
+        const t = B.rb.translation(), kick = new Map<number, V3>(); for (const id of B.blocks) { const p = this.pose(id)!.p, x = p[0] - t.x, z = p[2] - t.z, l = Math.hypot(x, z) + 0.5, m = this.castle.blocks[id].mass * Math.min(2.2, dv * 0.55), q = ((id * 7919) % 101) / 101, low = Math.max(0.15, 1 - Math.max(0, p[1] - 2) / 9); kick.set(id, [x / l * m * q * low, 0, z / l * m * (1 - q) * low]); }
+        this.lastMove = this.time; this.split(o, kick); }
+    }
   }
 
   private impacts(): void {
@@ -242,7 +255,7 @@ export class Siege {
       const i = this.byHandle.get(a), j = this.byHandle.get(b), va = i !== undefined ? this.velAt(i) : [0, 0, 0] as V3, vb = j !== undefined ? this.velAt(j) : [0, 0, 0] as V3;
       const rel = Math.hypot(va[0] - vb[0], va[1] - vb[1], va[2] - vb[2]), E = Math.min(f * STEP * rel * 0.5, 4e5); if (rel < 1.5 || E < 900) continue;
       budget--; const p = this.pose(i ?? j!); if (p && this.fx.length < 220) this.fx.push({ kind: 'land', x: p.p[0], y: Math.max(0.1, p.p[1] - 0.5), z: p.p[2], size: Math.min(3, E / 25000 + 0.4) });
-      for (const id of [i, j]) if (id !== undefined && this.owner[id] !== -2) { const o = this.owner[id]; this.strike(id, E * (o === -1 ? 0.35 : 0.5), 0.4, 4); if (o === -1) this.releaseLoose(); else this.split(o); if (this.owner[id] !== -2) this.bite(id, E * 0.12); }
+      for (const id of [i, j]) if (id !== undefined && this.owner[id] !== -2) { const o = this.owner[id]; this.strike(id, E * (o === -1 ? 0.35 : 0.5), 0.4, 4); if (o === -1) this.releaseLoose(); else this.split(o); if (this.owner[id] !== -2) this.bite(id, E * 0.035); }
     }
   }
   private velAt(id: number): V3 { const o = this.owner[id]; if (o < 0) return [0, 0, 0]; const B = this.bodies[o]; if (!B) return [0, 0, 0]; const p = this.pose(id)!.p, t = B.rb.translation(), r = [p[0] - t.x, p[1] - t.y, p[2] - t.z], w = B.w; return [B.v[0] + w[1] * r[2] - w[2] * r[1], B.v[1] + w[2] * r[0] - w[0] * r[2], B.v[2] + w[0] * r[1] - w[1] * r[0]]; }
@@ -274,8 +287,10 @@ export class Siege {
     worst *= tune.load; if (worst <= 1) return;
     const bar = Math.max(1, worst * 0.6) / tune.load; let n = 0;
     for (let i = 0; i < R.length && n < 8; i++) if (this.stress.alive[i] && this.standing(i) && R[i] >= bar) { n++; const b = this.castle.bonds[i]; if (this.stress.mode[i] === 0) this.stress.crack(i); else if (this.stress.mode[i] === 2) { const A = this.castle.blocks[b.a], B = this.castle.blocks[b.b], low = A.fixed ? B : B.fixed ? A : MATS[A.mat].crush !== MATS[B.mat].crush ? (MATS[A.mat].crush < MATS[B.mat].crush ? A : B) : A.c[1] < B.c[1] ? A : B; if (this.owner[low.id] === -1 && low.mat !== 'gold' && !low.fixed) this.wreck(low.id); else this.cut(i); } else this.cut(i); if (n < 4) this.fx.push({ kind: 'crack', x: b.p[0], y: b.p[1], z: b.p[2], size: Math.min(1, worst / 4) }); }
-    this.wait = 2; this.lastMove = this.time; this.releaseLoose();
+    this.wait = 2; this.lastMove = this.time; this.releaseLoose(this.jostle);
   }
+  /** Overloaded stones do not part cleanly: each gets a small sideways shove, always the same for the same stone. */
+  private jostle = new Map<number, V3>();
   standing(i: number): boolean { const b = this.castle.bonds[i]; return this.owner[b.a] === -1 && this.owner[b.b] === -1; }
 
   /** True when nothing important is moving. */

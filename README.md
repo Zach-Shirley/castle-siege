@@ -1,0 +1,60 @@
+# Castle Siege
+
+A 3D physics game about siege engineering. Build a trebuchet, catapult, giant crossbow or ram, test it, then work out what is holding the castle up and take that away.
+
+**Play: https://zach-shirley.github.io/castle-siege/** (desktop or phone browser, no install, no account)
+
+Status: playable and still being improved.
+
+![A tower coming down](docs/collapse.png)
+
+## What is in it
+
+- **18 castles**, each asking a different question: what holds up an arch, what a buttress does, which way a tower falls, what the least is that works.
+- **Four engines** with real parts to tune: arm, counterweight, hanger, sling, release hook, bracing, timber thickness, rope twist, ammunition. A bad design wobbles, throws short or snaps.
+- **Test shots** that cost nothing and leave a traced path. The path moves with the engine, so you aim by sliding it onto the target.
+- **A stress view** that shows which stones are working hardest, **slow motion**, and a **comparison table** for every design you have tested.
+- **Sandbox**: any castle, any engine, no budget.
+- **Build a castle** from ten kinds of parts with a fixed purse, then hold out against ten shots, or attack it yourself.
+
+## How to play
+
+1. Take a **test shot**. A dotted path stays behind.
+2. Move the engine with **Distance** and **Sideways** until the path meets the part you want to hit.
+3. Turn on the **stress view** to see what is carrying the weight. **Fire**.
+4. Change the engine in the **workshop** whenever you like. Stay inside the budget.
+
+Drag to look around, scroll or pinch to zoom. Keys: Space fire, T test, S slow motion, X stress view, C camera, P pause, M mute.
+
+## How it works
+
+- **Engines** are timber frames simulated 6,000 times a second. Every beam stretches, bends and breaks at the strength of oak, and the picture is drawn straight from those beams.
+- **Castles** are made of separate stones. The game works out the force in every mortar joint of the standing walls. When a joint is overloaded it opens, its load moves to its neighbours, and the failure spreads from there. Nothing is scripted to fall.
+- **Rubble** is handled by [Rapier](https://rapier.rs). A piece becomes a moving body only once no path of joints connects it to the ground.
+- Everything runs on a fixed 1/60 s step, so the same shot gives the same collapse every time on the same machine.
+
+Strengths are chosen for play, not taken from surveys: blows hit harder than life, because real sieges took weeks.
+
+## Run it
+
+```
+npm install
+npm run dev
+npm test
+```
+
+`npm test` checks that shots repeat exactly, every castle stands untouched, test shots do no harm, and the largest collapse stays within limits. `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m.
+
+TypeScript, three.js, Rapier, Vite.
+
+## Known limits
+
+- Needs WebGL 2. Older phones may run slowly; Settings has lighter graphics.
+- Progress is kept in your browser only.
+- Difficulty was set by a solver, not by watching people play.
+
+## Credits
+
+Designed and directed by Zach Shirley. Code, castles, shading and sound were made with Claude (Anthropic). All models and textures are generated in code and every sound is shaped noise; there are no downloaded assets. Third-party notices are in [THIRD-PARTY.md](THIRD-PARTY.md).
+
+All rights reserved; source is public to read.

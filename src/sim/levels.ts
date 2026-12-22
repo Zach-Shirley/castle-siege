@@ -61,10 +61,10 @@ export const LEVELS: Level[] = [
     build: c => { base(c, 26, 26); c.wall(-12, -16, -12, 16, 0, 10, 3, { mat: 'fine', len: 2.2, course: 1.25, merlons: true }); tower(c, 3, 0, 5, 5, 0, 11, 0.9, { mat: 'stone' }); cap(c, 3, 0, 5, 5, 11); c.wall(3, -10, 3, -3, 0, 4, 1, { mat: 'rubble' }); c.wall(3, 3, 3, 10, 0, 4, 1, { mat: 'rubble' }); },
     goals: [banner('Bring down the banner behind the wall')], engines: ['trebuchet', 'mangonel'], ammo: ['granite', 'iron'], budget: 520, shots: 8, dist: [50, 150], side: 5, start: { engine: 'trebuchet', dist: 105 }, par: { shots: 3, cost: 420 }, behind: 0 },
 
-  { id: 'chapel', name: 'Spare the Chapel', ask: 'Which way will it fall?', hint: 'The chapel stands to the right of the tower. Cut the left foot and the tower goes left.', sky: 'dusk',
+  { id: 'chapel', name: 'Spare the Chapel', ask: 'Which way will it fall?', hint: 'The chapel stands right behind the tower. A high hit pushes the tower back onto it. Take away its front foot and it leans toward you.', sky: 'dusk',
     build: c => { base(c); tower(c, 0, -3.4, 4.4, 4.4, 0, 14, 0.9, {}); cap(c, 0, -3.4, 4.4, 4.4, 14);
-      c.tagged('chapel', () => { tower(c, 0, 5.2, 8, 5, 0, 4, 0.8, { mat: 'fine', skip: (x, y, z) => y < 2.2 && x < -3 && Math.abs(z - 5.2) < 0.8 }); c.floor(-4, 2.7, 4, 7.7, 4, 0.3, 'timber', 1.6, 'x'); roof(c, -4, 4, 2.7, 7.7, 4.3, 2.4); }); },
-    goals: [banner(), { kind: 'spare', tag: 'chapel', amount: 0.15, text: 'Keep the chapel standing' }], engines: ['trebuchet', 'ballista', 'mangonel'], ammo: ['granite', 'iron'], budget: 480, shots: 8, dist: [40, 140], side: 14, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 3, cost: 380 } },
+      c.tagged('chapel', () => { tower(c, 6.5, -3.4, 8, 5, 0, 4, 0.8, { mat: 'fine', skip: (x, y, z) => y < 2.2 && z > -1.8 && Math.abs(x - 6.5) < 0.8 }); c.floor(2.5, -5.9, 10.5, -0.9, 4, 0.3, 'timber', 1.6, 'x'); roof(c, 2.5, 10.5, -5.9, -0.9, 4.3, 2.4); }); },
+    goals: [banner(), { kind: 'spare', tag: 'chapel', amount: 0.03, text: 'Keep the chapel standing' }], engines: ['trebuchet', 'ballista', 'mangonel'], ammo: ['granite', 'iron'], budget: 480, shots: 8, dist: [40, 140], side: 14, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 3, cost: 380 } },
 
   { id: 'buttress', name: 'The Great Hall', ask: 'What do buttresses do?', hint: 'The hall wall is tall and thin. It only stands because something leans on it.', sky: 'noon',
     build: c => { base(c); c.wall(0, -10, 0, 10, 0, 11, 0.7, { len: 2 }); for (const z of [-8, -2.7, 2.7, 8]) { for (let y = 0; y < 6; y++) c.box(-0.35 - (3.2 - y * 0.42), y * 1.4, z - 0.5, 3.2 - y * 0.42, 1.4, 1, 'stone'); } c.box(-0.5, 11, -10, 1, 0.4, 20, 'timber'); c.banner(0, 11.4, -4.5); c.banner(0, 11.4, 4.5); },
@@ -109,7 +109,7 @@ export const LEVELS: Level[] = [
     build: c => { base(c); tower(c, 0, 0, 4.6, 4.6, 0, 10, 0.9, { matAt: (x, y) => y < 2 && x < -1.2 ? 'rubble' : 'stone' }); cap(c, 0, 0, 4.6, 4.6, 10); c.wall(0, 2.3, 0, 12, 0, 4, 1, {}); c.wall(0, -12, 0, -2.3, 0, 4, 1, {}); },
     goals: [banner()], engines: ['mangonel', 'ballista', 'trebuchet'], ammo: ['granite'], budget: 215, shots: 9, dist: [35, 100], side: 6, start: { engine: 'mangonel', params: { brace: 1, twist: 45, timber: 0.18, arm: 0.26 }, dist: 48 }, par: { shots: 5, cost: 180 } },
 
-  { id: 'crown', name: 'The Crown Fortress', ask: 'Everything you know, at once.', hint: 'Two rings of wall and a tall keep. You do not have to break all of it.', sky: 'dusk',
+  { id: 'crown', name: 'The Crown Fortress', ask: 'Everything you know, at once.', hint: 'Two rings of wall and a tall keep. You do not have to break all of it.', sky: 'gold',
     build: c => { base(c, 28, 28); const g = (s: number, y: number): boolean => Math.abs(s - 15) < 1.6 && y < 4; c.wall(-15, -15, -15, 15, 0, 6, 1.8, { len: 2.2, course: 1.2, mat: 'fine', skip: g, merlons: true }); for (const z of [-15, 15]) c.ring(-15, z * 1.17, 2.7, 0.9, 0, 9, 9, { merlons: true });
       c.wall(-5, -9, -5, 9, 0, 9, 1.5, { len: 2, merlons: true }); tower(c, 4, 0, 7, 7, 0, 16, 1.1, { mat: 'stone', len: 1.75, matAt: (_x, y) => y < 2 ? 'fine' : undefined }); cap(c, 4, 0, 7, 7, 16); c.tagged('well', () => { c.wall(4, 7, 4, 9, 0, 2, 1.2, {}); }); },
     goals: [banner('Bring down the crown banner')], engines: ['trebuchet', 'mangonel', 'ballista', 'ram'], ammo: ['granite', 'iron', 'rubble', 'fire'], budget: 720, shots: 10, dist: [7, 160], side: 12, start: { engine: 'trebuchet', dist: 110 }, par: { shots: 5, cost: 560 }, view: { r: 52, h: 22 }, behind: 0 },
