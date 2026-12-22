@@ -25,7 +25,9 @@ export function fits(p: Piece): boolean { const [x, z, w, d] = foot(p); return x
 /** Height each part rests at, in order. */
 export function heights(ps: Piece[]): { y: number[]; map: Float32Array } { const map = new Float32Array(GRID * GRID), y = ps.map(p => { const [x, z, w, d] = foot(p); let h = 0; for (let i = x; i < x + w; i++) for (let j = z; j < z + d; j++) h = Math.max(h, map[i * GRID + j]); for (let i = x; i < x + w; i++) for (let j = z; j < z + d; j++) map[i * GRID + j] = h + kind(p.k)!.h; return h; }); return { y, map }; }
 export function centre(p: Piece): [number, number] { const [x, z, w, d] = foot(p); return [(x + w / 2 - GRID / 2) * CELL, (z + d / 2 - GRID / 2) * CELL]; }
-export function assemble(c: Castle, ps: Piece[]): void { c.box(-24, -1.5, -24, 48, 1.5, 48, 'earth'); const { y } = heights(ps); ps.forEach((p, i) => { const [x, z] = centre(p); c.tagged(`p${i}`, () => kind(p.k)!.make(c, x, y[i], z, p.r)); }); }
+export function assemble(c: Castle, ps: Piece[]): void { c.box(-24, -1.5, -24, 48, 1.5, 48, 'earth'); const { y } = heights(ps); ps.forEach((p, i) => { let [x, z] = centre(p);
+  if (p.k === 'B') { const T = ps.findIndex((q, j) => { const [a, b, w, d] = foot(q); return j < i && (q.k === 't' || q.k === 'T') && Math.abs(y[j] + 4 - y[i]) < 0.01 && p.x >= a && p.x < a + w && p.z >= b && p.z < b + d; }); if (T >= 0) { [x, z] = centre(ps[T]); c.tagged(`p${i}`, () => c.floor(x - 2, z - 2, x + 2, z + 2, y[i], 0.25, 'timber', 2, 'x')); y[i] += 0.25; } } // a hollow tower gets a deck to stand the flag on
+  c.tagged(`p${i}`, () => kind(p.k)!.make(c, x, y[i], z, p.r)); }); }
 export const price = (ps: Piece[]): number => ps.reduce((s, p) => s + (kind(p.k)?.cost ?? 0), 0);
 const A = 'abcdefghijkl';
 export const encode = (ps: Piece[]): string => ps.map(p => p.k + A[p.x] + A[p.z] + p.r).join('');

@@ -21,7 +21,7 @@ let game: Game | null = null, hud: Hud | null = null, level: Level = LEVELS[0], 
 const ALL: EngineType[] = ['trebuchet', 'mangonel', 'ballista', 'ram'];
 const phone = (): boolean => matchMedia('(max-width:760px),(max-height:520px)').matches;
 
-function inset(): void { const land = innerHeight <= 520 && innerWidth >= 560; view.inset = builder || war ? (phone() ? { left: 0, right: 0, bottom: builder ? 150 : 0 } : { left: builder ? 264 : 0, right: 0, bottom: builder ? 60 : 0 }) : !hud ? { left: 0, right: 0, bottom: 0 } : land ? { left: 0, right: 330, bottom: 0 } : phone() ? { left: 0, right: 0, bottom: 200 } : { left: 336, right: 0, bottom: 60 }; }
+function inset(): void { const land = innerHeight <= 520 && innerWidth >= 560; view.inset = builder || war ? (phone() ? { left: 0, right: 0, bottom: builder ? 150 : 0 } : { left: builder ? 264 : 0, right: 0, bottom: builder ? 60 : 0 }) : !hud ? { left: 0, right: 0, bottom: 0 } : land ? { left: 0, right: 330, bottom: 0, top: 64 } : phone() ? { left: 0, right: 0, bottom: 200 } : { left: 336, right: 0, bottom: 60, top: 50 }; }
 const host: HudHost = {
   get stress() { return stress; }, get slow() { return slow; },
   toggleStress() { stress = !stress; view.setStress(stress); sound.tap(); hud?.paint(); }, toggleSlow() { slow = !slow; sound.tap(); hud?.paint(); },

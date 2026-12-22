@@ -17,7 +17,7 @@ export interface Trace { id: number; pts: number[]; color: number; line: Line2 }
 export class View {
   gl: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(42, 1, 0.3, 2000); canvas: HTMLCanvasElement; low: boolean;
   stage: Stage | null = null; masonry: Masonry | null = null; machine: Machine | null = null; dust: Dust | null = null; siege: Siege | null = null; level: Level | null = null;
-  mode: CamMode = 'castle'; yaw = 0; pitch = 0.3; dist = 60; target = new THREE.Vector3(); private want = new THREE.Vector3(); private wantDist = 60; private shake = 0; private shots = new Map<Shot, THREE.Object3D>(); traces: Trace[] = []; private w = 1; private h = 1; lost = false; private followed: Shot | null = null; idleSpin = false; inset = { left: 0, right: 0, bottom: 0 }; private stressOn = false; frame = 0; userMoved = false; hold = 0; reduce = false;
+  mode: CamMode = 'castle'; yaw = 0; pitch = 0.3; dist = 60; target = new THREE.Vector3(); private want = new THREE.Vector3(); private wantDist = 60; private shake = 0; private shots = new Map<Shot, THREE.Object3D>(); traces: Trace[] = []; private w = 1; private h = 1; lost = false; private followed: Shot | null = null; idleSpin = false; inset: { left: number; right: number; bottom: number; top?: number } = { left: 0, right: 0, bottom: 0 }; private stressOn = false; frame = 0; userMoved = false; hold = 0; reduce = false;
   extra = new THREE.Group();
   constructor(canvas: HTMLCanvasElement, low: boolean) {
     this.canvas = canvas; this.low = low; this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.gl.toneMapping = THREE.ACESFilmicToneMapping; this.gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -26,7 +26,7 @@ export class View {
   }
   resize(): void { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, cap = this.low ? 1.5 : 2, area = w * h, dpr = Math.min(devicePixelRatio || 1, cap, Math.sqrt((this.low ? 1.5e6 : 3.2e6) / area)); if (w === this.w && h === this.h && this.gl.getPixelRatio() === dpr) return; this.w = w; this.h = h; this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); this.cam.aspect = w / h; for (const t of this.traces) (t.line.material as LineMaterial).resolution.set(w, h); }
   /** Shift the picture so panels do not sit on top of the action. */
-  private offset(): void { const l = this.inset.left - this.inset.right, b = this.inset.bottom; this.cam.setViewOffset(this.w, this.h, -l / 2, b / 2, this.w, this.h); }
+  private offset(): void { const l = this.inset.left - this.inset.right, b = this.inset.bottom - (this.inset.top ?? 0); this.cam.setViewOffset(this.w, this.h, -l / 2, b / 2, this.w, this.h); }
   load(level: Level, siege: Siege): void {
     this.clear(); this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, !!this.stage.mood.snow); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
   }

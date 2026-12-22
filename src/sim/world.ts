@@ -296,6 +296,8 @@ export class Siege {
   /** True when nothing important is moving. */
   get calm(): boolean { return (!this.engine || !this.engine.fired || this.engine.done || !!this.engine.released && this.engine.type !== 'ram') && this.shots.every(s => s.done || s.age > 3 && Math.hypot(...s.v) < 1.5) && this.time - this.lastMove > 1.2 && !this.burning.size && (this.stress.settled && !this.stress.dirty) && this.wait <= 0 && this.settles === 0; }
   /** How far a block has dropped from where it was built. */
+  /** A banner is down once it has really fallen: a flag tipped over on top of a standing wall does not count. */
+  fell(id: number): boolean { return this.drop(id) > Math.min(3.2, Math.max(0.6, this.startPos[id][1] * 0.45)); }
   drop(id: number): number { const p = this.pose(id); return p ? this.startPos[id][1] - p.p[1] : 99; }
   tilt(id: number): number { const p = this.pose(id); if (!p) return 180; const u = rot(p.q, [0, 1, 0]); return Math.acos(Math.max(-1, Math.min(1, u[1]))) * 180 / Math.PI; }
 }

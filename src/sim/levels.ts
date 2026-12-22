@@ -43,27 +43,30 @@ export const LEVELS: Level[] = [
       for (let i = 0; i < 26; i++) c.box(-9.3, 0, -13 + i, 0.6, 3.2, 0.96, 'timber'); for (const y of [1, 2.4]) c.box(-8.7, y, -13, 0.3, 0.3, 26, 'timber'); },
     goals: [banner()], engines: ['mangonel', 'trebuchet'], ammo: ['granite', 'fire'], budget: 420, shots: 6, dist: [35, 120], side: 5, start: { engine: 'mangonel', dist: 58 }, par: { shots: 2, cost: 260 } },
 
-  { id: 'patch', name: 'The Mended Wall', ask: 'Where is a wall weakest?', hint: 'Turn on the stress view. The darker patch is loose rubble, and the bell hangs right above it.', sky: 'noon',
-    build: c => { base(c, 24, 26); const weak = (s: number, y: number): MatId => Math.abs(s - 18) < 3 && y < 6 ? 'rubble' : 'fine'; c.wall(0, -14, 0, 14, 0, 8, 2, { len: 1.8, matAt: weak }); c.wall(0, 0.8, 0, 7.2, 8, 3, 1.2, { len: 1.6 }); c.box(-0.9, 11, 0.8, 1.8, 0.5, 6.4, 'fine'); c.banner(0, 11.5, 4); c.wall(0, -14, 0, 0.4, 8, 0.9, 0.8, {}); c.wall(0, 7.6, 0, 14, 8, 0.9, 0.8, {}); tower(c, 0, -16.5, 5, 5, 0, 11, 1.1, { mat: 'fine', merlons: true }); tower(c, 0, 16.5, 5, 5, 0, 11, 1.1, { mat: 'fine', merlons: true }); },
-    goals: [banner('Bring down the bell wall banner')], engines: ['trebuchet', 'mangonel'], ammo: ['granite', 'rubble'], budget: 480, shots: 9, dist: [50, 150], side: 5, start: { engine: 'trebuchet', dist: 95 }, par: { shots: 4, cost: 400 } },
-
-  { id: 'gate', name: 'Keystone', ask: 'What holds up a gatehouse?', hint: 'The arch carries everything above it. Break the ring of the arch and the rest follows.', sky: 'gold',
-    build: c => { base(c); tower(c, 0, -6.2, 5, 5, 0, 11, 1.2, { merlons: true, mat: 'fine' }); tower(c, 0, 6.2, 5, 5, 0, 11, 1.2, { merlons: true, mat: 'fine' });
-      c.tagged('arch', () => { c.wall(0, -3.7, 0, -2.4, 0, 4, 2.6, { len: 1.3 }); c.wall(0, 2.4, 0, 3.7, 0, 4, 2.6, { len: 1.3 }); c.arch(0, -2.4, 0, 2.4, 4, 2.2, 0.8, 2.6, 7, 'stone', 'stone', 7.4); }); c.wall(0, -3.7, 0, 3.7, 7.4, 3, 1.6, { len: 1.5 }); c.box(-0.8, 10.4, -3.7, 1.6, 0.4, 7.4, 'stone'); c.banner(0, 10.8, 0);
-      c.wall(0, -20, 0, -8.7, 0, 6, 1.6, { merlons: true }); c.wall(0, 8.7, 0, 20, 0, 6, 1.6, { merlons: true }); },
-    goals: [banner('Bring down the gatehouse banner')], engines: ['trebuchet', 'ballista'], ammo: ['granite', 'iron'], budget: 480, shots: 8, dist: [40, 140], side: 5, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 3, cost: 380 } },
-
   { id: 'props', name: 'The Leaning Granary', ask: 'How little can you break and still win?', hint: 'Someone propped it up with old timber. A bolt is cheap and exact.', sky: 'dawn',
     build: c => { base(c); for (const [x, z] of [[-2.4, -2.6], [-2.4, 0], [-2.4, 2.6], [2.4, -2.6], [2.4, 2.6]]) { c.box(x - 0.3, 0, z - 0.3, 0.6, 1.7, 0.6, x < 0 ? 'rotten' : 'timber'); c.box(x - 0.3, 1.7, z - 0.3, 0.6, 1.7, 0.6, x < 0 ? 'rotten' : 'timber'); } for (const x of [-2.4, 2.4]) c.box(x - 0.45, 3.4, -3.4, 0.9, 0.6, 6.8, 'timber'); c.floor(-3, -3.4, 3, 3.4, 4, 0.5, 'timber', 2, 'x'); tower(c, -0.2, 0, 5.4, 6.4, 4.5, 6, 0.8, { mat: 'stone' }); c.floor(-2.9, -3.2, 2.5, 3.2, 10.5, 0.35, 'timber', 1.8, 'x'); c.banner(-0.4, 10.85, 0); },
     goals: [banner()], engines: ['ballista'], ammo: ['granite', 'iron'], budget: 260, shots: 6, dist: [30, 90], side: 5, start: { engine: 'ballista', dist: 55 }, par: { shots: 2, cost: 150 } },
+
+  { id: 'bridge', name: 'Three Arches', ask: 'Why do bridges fall in a row?', hint: 'Each arch pushes sideways on the next. Take one away and the pier between them has nothing to push back.', sky: 'gold', water: [-26, -26, 26, 26],
+    build: c => { for (const s of [-1, 1]) c.box(-6, -1.5, s > 0 ? 13.5 : -25.5, 12, 7, 12, 'earth'); for (const z of [-4.5, 4.5]) { c.box(-2.5, -1.5, z - 1.4, 5, 1.5, 2.8, 'earth'); c.wall(-0.8, z - 0.8, -0.8, z + 0.8, 0, 5.5, 1.6, { len: 1.6, course: 1.1, mat: 'fine' }); c.wall(0.8, z - 0.8, 0.8, z + 0.8, 0, 5.5, 1.6, { len: 1.6, course: 1.1, mat: 'fine' }); }
+      c.tagged('span', () => { for (const [a, b] of [[-13.5, -5.3], [-3.7, 3.7], [5.3, 13.5]]) c.arch(0, a, 0, b, 5.5, 2.4, 0.7, 2.4, 9, 'stone', 'rubble', 8.8); }); c.tagged('span', () => c.floor(-1.2, -14.2, 1.2, 14.2, 8.8, 0.35, 'stone', 2, 'z')); c.banner(0, 9.15, 0); },
+    goals: [{ kind: 'clear', tag: 'span', amount: 0.75, text: 'Bring down three quarters of the bridge' }], engines: ['trebuchet', 'ballista'], ammo: ['granite', 'iron'], budget: 480, shots: 6, dist: [45, 140], side: 14, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 2, cost: 380 } },
 
   { id: 'curtain', name: 'Behind the Curtain', ask: 'How do you hit what you cannot see?', hint: 'The front wall is far too thick. Lob over it: let go earlier so the stone climbs.', sky: 'storm',
     build: c => { base(c, 26, 26); c.wall(-12, -16, -12, 16, 0, 10, 3, { mat: 'fine', len: 2.2, course: 1.25, merlons: true }); tower(c, 3, 0, 5, 5, 0, 11, 0.9, { mat: 'stone' }); cap(c, 3, 0, 5, 5, 11); c.wall(3, -10, 3, -3, 0, 4, 1, { mat: 'rubble' }); c.wall(3, 3, 3, 10, 0, 4, 1, { mat: 'rubble' }); },
     goals: [banner('Bring down the banner behind the wall')], engines: ['trebuchet', 'mangonel'], ammo: ['granite', 'iron'], budget: 520, shots: 8, dist: [50, 150], side: 5, start: { engine: 'trebuchet', dist: 105 }, par: { shots: 3, cost: 420 }, behind: 0 },
 
-  { id: 'chapel', name: 'Spare the Chapel', ask: 'Which way will it fall?', hint: 'The chapel stands right behind the tower. A high hit pushes the tower back onto it. Take away its front foot and it leans toward you.', sky: 'dusk',
+  { id: 'keep', name: 'The Round Keep', ask: 'Batter it, or undermine it?', hint: 'Round walls shrug off single hits. Keep striking the same foot and let its own weight do the work.', sky: 'snow',
+    build: c => { base(c); c.ring(0, 0, 4.2, 1.3, 0, 13, 13, { merlons: true, matAt: (_a, y) => y < 2 ? 'stone' : 'fine' }); c.box(-4, 13, -0.5, 8, 0.4, 0.99, 'timber'); c.banner(0, 13.4, 0); },
+    goals: [banner()], engines: ['trebuchet', 'ram'], ammo: ['granite', 'iron', 'rubble'], budget: 620, shots: 9, dist: [7.6, 150], side: 4, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 4, cost: 480 } },
+
+  { id: 'crag', name: 'Crag Castle', ask: 'What does height cost you?', hint: 'It stands 14 m up and a long way off. More weight, longer sling, and a frame that can take it.', sky: 'snow',
+    build: c => { base(c); for (const [r, y, h] of [[13, 0, 5], [10.5, 5, 5], [8, 10, 4]]) c.box(-r + (13 - r) * 0.5, y, -r, r * 2, h, r * 2, 'earth'); tower(c, 3, 0, 5, 5, 14, 9, 0.9, { merlons: false }); cap(c, 3, 0, 5, 5, 23); c.wall(-3.5, -6, -3.5, 6, 14, 3.5, 1.1, { merlons: true }); },
+    goals: [banner()], engines: ['trebuchet'], ammo: ['granite', 'iron'], budget: 640, shots: 8, dist: [95, 170], side: 5, start: { engine: 'trebuchet', dist: 120 }, par: { shots: 3, cost: 500 }, view: { r: 60, h: 26 } },
+
+  { id: 'chapel', name: 'Spare the Chapel', ask: 'Which way will it fall?', hint: 'A tower falls toward the side that was knocked out from under it, and here that is where the chapel is. Hit high to push it backward, or come at it from one side.', sky: 'dusk',
     build: c => { base(c); tower(c, 0, -3.4, 4.4, 4.4, 0, 14, 0.9, {}); cap(c, 0, -3.4, 4.4, 4.4, 14);
-      c.tagged('chapel', () => { tower(c, 6.5, -3.4, 8, 5, 0, 4, 0.8, { mat: 'fine', skip: (x, y, z) => y < 2.2 && z > -1.8 && Math.abs(x - 6.5) < 0.8 }); c.floor(2.5, -5.9, 10.5, -0.9, 4, 0.3, 'timber', 1.6, 'x'); roof(c, 2.5, 10.5, -5.9, -0.9, 4.3, 2.4); }); },
+      c.tagged('chapel', () => { tower(c, -7.5, -3.4, 8, 5, 0, 3, 0.8, { mat: 'fine', skip: (x, y, z) => y < 2.2 && z > -1.8 && Math.abs(x + 7.5) < 0.8 }); c.floor(-11.5, -5.9, -3.5, -0.9, 3, 0.3, 'timber', 1.6, 'x'); roof(c, -11.5, -3.5, -5.9, -0.9, 3.3, 2); }); },
     goals: [banner(), { kind: 'spare', tag: 'chapel', amount: 0.03, text: 'Keep the chapel standing' }], engines: ['trebuchet', 'ballista', 'mangonel'], ammo: ['granite', 'iron'], budget: 480, shots: 8, dist: [40, 140], side: 14, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 3, cost: 380 } },
 
   { id: 'buttress', name: 'The Great Hall', ask: 'What do buttresses do?', hint: 'The hall wall is tall and thin. It only stands because something leans on it.', sky: 'noon',
@@ -74,27 +77,24 @@ export const LEVELS: Level[] = [
     build: c => { base(c); tower(c, 0, 0, 6, 6, 0, 13, 1.1, { matAt: (x, y) => y < 1 ? 'fine' : y < 3 && x < -1 ? 'rubble' : 'stone' }); cap(c, 0, 0, 6, 6, 13); c.wall(0, 3, 0, 16, 0, 7, 1.4, { merlons: true }); c.wall(0, -16, 0, -3, 0, 7, 1.4, { merlons: true }); },
     goals: [banner()], engines: ['ram'], ammo: ['granite'], budget: 420, shots: 5, dist: [6.6, 12], side: 3, start: { engine: 'ram', dist: 7.2 }, par: { shots: 2, cost: 300 } },
 
-  { id: 'bridge', name: 'Three Arches', ask: 'Why do bridges fall in a row?', hint: 'Each arch pushes sideways on the next. Take one away and the pier between them has nothing to push back.', sky: 'gold', water: [-26, -26, 26, 26],
-    build: c => { for (const s of [-1, 1]) c.box(-6, -1.5, s > 0 ? 13.5 : -25.5, 12, 7, 12, 'earth'); for (const z of [-4.5, 4.5]) { c.box(-2.5, -1.5, z - 1.4, 5, 1.5, 2.8, 'earth'); c.wall(-0.8, z - 0.8, -0.8, z + 0.8, 0, 5.5, 1.6, { len: 1.6, course: 1.1, mat: 'fine' }); c.wall(0.8, z - 0.8, 0.8, z + 0.8, 0, 5.5, 1.6, { len: 1.6, course: 1.1, mat: 'fine' }); }
-      c.tagged('span', () => { for (const [a, b] of [[-13.5, -5.3], [-3.7, 3.7], [5.3, 13.5]]) c.arch(0, a, 0, b, 5.5, 2.4, 0.7, 2.4, 9, 'stone', 'rubble', 8.8); }); c.tagged('span', () => c.floor(-1.2, -14.2, 1.2, 14.2, 8.8, 0.35, 'stone', 2, 'z')); c.banner(0, 9.15, 0); },
-    goals: [{ kind: 'clear', tag: 'span', amount: 0.75, text: 'Bring down three quarters of the bridge' }], engines: ['trebuchet', 'ballista'], ammo: ['granite', 'iron'], budget: 480, shots: 6, dist: [45, 140], side: 14, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 2, cost: 380 } },
-
-  { id: 'stilts', name: 'The Fen Village', ask: 'What if everything stands on sticks?', hint: 'Bolts snap posts one at a time. Fire is slower but spreads.', sky: 'dusk', water: [-26, -26, 26, 26],
-    build: c => { base(c, 14, 16); const hut = (x: number, z: number, y: number): void => { for (const [i, k] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const m: MatId = i < 0 ? 'rotten' : 'timber'; for (let q = 0; q < y / 1.6; q++) c.box(x + i * 1.5 - 0.22, q * 1.6, z + k * 1.5 - 0.22, 0.44, 1.6, 0.44, m); } const Y = Math.ceil(y / 1.6) * 1.6; c.floor(x - 2, z - 2, x + 2, z + 2, Y, 0.3, 'timber', 2, 'z'); for (const [ax, az, sx, sz] of [[-1.8, -1.8, 3.6, 0.25], [-1.8, 1.55, 3.6, 0.25], [-1.8, -1.55, 0.25, 3.1], [1.55, -1.55, 0.25, 3.1]]) c.box(x + ax, Y + 0.3, z + az, sx, 1.7, sz, 'timber'); c.floor(x - 1.9, z - 1.9, x + 1.9, z + 1.9, Y + 2, 0.25, 'timber', 1.9, 'z'); c.banner(x, Y + 2.25, z); };
-      hut(0, -7, 4.8); hut(3, 0, 6.4); hut(0, 7, 4.8); c.box(-0.6, 4.8, -5, 1.2, 0.3, 3, 'timber'); c.box(-0.6, 4.8, 2, 1.2, 0.3, 3, 'timber'); },
-    goals: [{ kind: 'banner', tag: 'banner', amount: 2 / 3, text: 'Bring down two of the three banners' }], engines: ['ballista', 'mangonel', 'trebuchet'], ammo: ['granite', 'fire'], budget: 420, shots: 7, dist: [35, 110], side: 10, start: { engine: 'ballista', dist: 60 }, par: { shots: 4, cost: 200 } },
-
-  { id: 'keep', name: 'The Round Keep', ask: 'Batter it, or undermine it?', hint: 'Round walls shrug off single hits. Keep striking the same foot and let its own weight do the work.', sky: 'snow',
-    build: c => { base(c); c.ring(0, 0, 4.2, 1.3, 0, 13, 13, { merlons: true, matAt: (_a, y) => y < 2 ? 'stone' : 'fine' }); c.box(-4, 13, -0.5, 8, 0.4, 0.99, 'timber'); c.banner(0, 13.4, 0); },
-    goals: [banner()], engines: ['trebuchet', 'ram'], ammo: ['granite', 'iron', 'rubble'], budget: 620, shots: 9, dist: [7.6, 150], side: 4, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 4, cost: 480 } },
+  { id: 'gate', name: 'Keystone', ask: 'What holds up a gatehouse?', hint: 'The arch carries everything above it. Break the ring of the arch and the rest follows.', sky: 'gold',
+    build: c => { base(c); tower(c, 0, -6.2, 5, 5, 0, 11, 1.2, { merlons: true, mat: 'fine' }); tower(c, 0, 6.2, 5, 5, 0, 11, 1.2, { merlons: true, mat: 'fine' });
+      c.tagged('arch', () => { c.wall(0, -3.7, 0, -2.4, 0, 4, 2.6, { len: 1.3 }); c.wall(0, 2.4, 0, 3.7, 0, 4, 2.6, { len: 1.3 }); c.arch(0, -2.4, 0, 2.4, 4, 2.2, 0.8, 2.6, 7, 'stone', 'stone', 7.4); }); c.wall(0, -3.7, 0, 3.7, 7.4, 3, 1.6, { len: 1.5 }); c.box(-0.8, 10.4, -3.7, 1.6, 0.4, 7.4, 'stone'); c.banner(0, 10.8, 0);
+      c.wall(0, -20, 0, -8.7, 0, 6, 1.6, { merlons: true }); c.wall(0, 8.7, 0, 20, 0, 6, 1.6, { merlons: true }); },
+    goals: [banner('Bring down the gatehouse banner')], engines: ['trebuchet', 'ballista'], ammo: ['granite', 'iron'], budget: 480, shots: 8, dist: [40, 140], side: 5, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 3, cost: 380 } },
 
   { id: 'twins', name: 'The Twins', ask: 'Can one tower bring down the other?', hint: 'The walkway ties them together. A tower falling sideways makes a very large hammer.', sky: 'dawn',
     build: c => { base(c); for (const z of [-5.2, 5.2]) { tower(c, 0, z, 4, 4, 0, 14, 0.85, {}); cap(c, 0, z, 4, 4, 14); } c.box(-0.8, 10.0, -3.2, 1.6, 0.6, 6.4, 'timber'); },
     goals: [banner('Bring down both banners')], engines: ['trebuchet', 'mangonel', 'ballista'], ammo: ['granite', 'iron'], budget: 500, shots: 7, dist: [45, 140], side: 14, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 3, cost: 380 } },
 
-  { id: 'crag', name: 'Crag Castle', ask: 'What does height cost you?', hint: 'It stands 14 m up and a long way off. More weight, longer sling, and a frame that can take it.', sky: 'snow',
-    build: c => { base(c); for (const [r, y, h] of [[13, 0, 5], [10.5, 5, 5], [8, 10, 4]]) c.box(-r + (13 - r) * 0.5, y, -r, r * 2, h, r * 2, 'earth'); tower(c, 3, 0, 5, 5, 14, 9, 0.9, { merlons: false }); cap(c, 3, 0, 5, 5, 23); c.wall(-3.5, -6, -3.5, 6, 14, 3.5, 1.1, { merlons: true }); },
-    goals: [banner()], engines: ['trebuchet'], ammo: ['granite', 'iron'], budget: 640, shots: 8, dist: [95, 170], side: 5, start: { engine: 'trebuchet', dist: 120 }, par: { shots: 3, cost: 500 }, view: { r: 60, h: 26 } },
+  { id: 'patch', name: 'The Mended Wall', ask: 'Where is a wall weakest?', hint: 'Turn on the stress view. The darker patch is loose rubble, and the bell hangs right above it.', sky: 'noon',
+    build: c => { base(c, 24, 26); const weak = (s: number, y: number): MatId => Math.abs(s - 18) < 3 && y < 6 ? 'rubble' : 'fine'; c.wall(0, -14, 0, 14, 0, 8, 2, { len: 1.8, matAt: weak }); c.wall(0, 0.8, 0, 7.2, 8, 3, 1.2, { len: 1.6 }); c.box(-0.9, 11, 0.8, 1.8, 0.5, 6.4, 'fine'); c.banner(0, 11.5, 4); c.wall(0, -14, 0, 0.4, 8, 0.9, 0.8, {}); c.wall(0, 7.6, 0, 14, 8, 0.9, 0.8, {}); tower(c, 0, -16.5, 5, 5, 0, 11, 1.1, { mat: 'fine', merlons: true }); tower(c, 0, 16.5, 5, 5, 0, 11, 1.1, { mat: 'fine', merlons: true }); },
+    goals: [banner('Bring down the bell wall banner')], engines: ['trebuchet', 'mangonel'], ammo: ['granite', 'rubble'], budget: 480, shots: 9, dist: [50, 150], side: 5, start: { engine: 'trebuchet', dist: 95 }, par: { shots: 4, cost: 400 } },
+
+  { id: 'stilts', name: 'The Fen Village', ask: 'What if everything stands on sticks?', hint: 'Bolts snap posts one at a time. Fire is slower but spreads.', sky: 'dusk', water: [-26, -26, 26, 26],
+    build: c => { base(c, 14, 16); const hut = (x: number, z: number, y: number): void => { for (const [i, k] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const m: MatId = i < 0 ? 'rotten' : 'timber'; for (let q = 0; q < y / 1.6; q++) c.box(x + i * 1.5 - 0.22, q * 1.6, z + k * 1.5 - 0.22, 0.44, 1.6, 0.44, m); } const Y = Math.ceil(y / 1.6) * 1.6; c.floor(x - 2, z - 2, x + 2, z + 2, Y, 0.3, 'timber', 2, 'z'); for (const [ax, az, sx, sz] of [[-1.8, -1.8, 3.6, 0.25], [-1.8, 1.55, 3.6, 0.25], [-1.8, -1.55, 0.25, 3.1], [1.55, -1.55, 0.25, 3.1]]) c.box(x + ax, Y + 0.3, z + az, sx, 1.7, sz, 'timber'); c.floor(x - 1.9, z - 1.9, x + 1.9, z + 1.9, Y + 2, 0.25, 'timber', 1.9, 'z'); c.banner(x, Y + 2.25, z); };
+      hut(0, -7, 4.8); hut(3, 0, 6.4); hut(0, 7, 4.8); c.box(-0.6, 4.8, -5, 1.2, 0.3, 3, 'timber'); c.box(-0.6, 4.8, 2, 1.2, 0.3, 3, 'timber'); },
+    goals: [{ kind: 'banner', tag: 'banner', amount: 2 / 3, text: 'Bring down two of the three banners' }], engines: ['ballista', 'mangonel', 'trebuchet'], ammo: ['granite', 'fire'], budget: 420, shots: 7, dist: [35, 110], side: 10, start: { engine: 'ballista', dist: 60 }, par: { shots: 4, cost: 200 } },
 
   { id: 'core', name: 'The Hollow Keep', ask: 'What is it built on inside?', hint: 'The front has a wide opening, and a timber frame carries the lantern tower.', sky: 'dusk',
     build: c => { base(c); tower(c, 0, 0, 10, 10, 0, 7, 1.4, { mat: 'fine', skip: (x, y, z) => x < -3 && Math.abs(z) < 2.4 && y > 1 && y < 5 , len: 1.8 });
@@ -121,7 +121,7 @@ export interface GoalState { goal: Goal; value: number; met: boolean; failed: bo
 export function judgeGoals(s: Siege, goals: Goal[]): GoalState[] {
   return goals.map(goal => {
     const ids = s.castle.blocks.filter(b => b.tag === goal.tag).map(b => b.id);
-    if (goal.kind === 'banner') { const down = ids.filter(i => s.drop(i) > 1.5 || s.tilt(i) > 55).length; return { goal, value: down / ids.length, met: down >= ids.length * goal.amount - 0.01, failed: false }; }
+    if (goal.kind === 'banner') { const down = ids.filter(i => s.fell(i)).length; return { goal, value: down / ids.length, met: down >= ids.length * goal.amount - 0.01, failed: false }; }
     const moved = ids.filter(i => s.drop(i) > 0.5 || s.owner[i] === -2 || s.tilt(i) > 30).length / Math.max(1, ids.length);
     return goal.kind === 'clear' ? { goal, value: moved, met: moved >= goal.amount, failed: false } : { goal, value: moved, met: moved <= goal.amount, failed: moved > goal.amount };
   });

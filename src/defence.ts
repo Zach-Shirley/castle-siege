@@ -17,7 +17,7 @@ export class Defence {
   onWave: () => void = () => {}; onLaunch: (s: Shot) => void = () => {}; onOver: () => void = () => {};
   constructor(s: Siege, seed = 7) { this.siege = s; this.seed = seed; this.banners = s.castle.blocks.filter(b => b.mat === 'gold').map(b => b.id); }
   private rnd(): number { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
-  get lost(): boolean { return this.banners.some(i => this.siege.drop(i) > 1.5 || this.siege.tilt(i) > 55); }
+  get lost(): boolean { return this.banners.some(i => this.siege.fell(i)); }
   private aim(): void {
     const s = this.siege, w = WAVES[this.wave], { r, mass } = release(this.wave), path = flight(r, dragFactor(mass, AMMO[w.ammo].density, w.type === 'ballista'), -1).path, home = this.siege.castle.blocks[this.banners[0]], strain = new Float32Array(s.castle.blocks.length); for (let i = 0; i < s.stress.m; i++) if (s.stress.alive[i] && s.standing(i)) { const q = s.stress.ratio[i]; strain[s.stress.A[i]] = Math.max(strain[s.stress.A[i]], q); strain[s.stress.B[i]] = Math.max(strain[s.stress.B[i]], q); }
     let best: { v: number; x: number; z: number } | null = null; const up = s.castle.blocks.filter(b => !b.fixed && b.mat !== 'gold' && s.owner[b.id] === -1);
