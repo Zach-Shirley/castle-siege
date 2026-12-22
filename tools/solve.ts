@@ -30,7 +30,7 @@ for (const l of LEVELS) {
         jobs.push(() => { tried++; const fronts = [...new Set(solid.filter(b => b.lo[1] < ty && b.hi[1] > ty && b.lo[0] < tx + 1.5 && Math.abs(b.c[2]) < l.side + 1).map(b => Math.round(b.c[2] * 2) / 2))].sort((a, b) => a - b); const n = play(l, (s, i) => { const e = f.r, c1 = (sweep ? fronts[(i * 2 - 2) % fronts.length] : tz) + rnd() * slop; s.launch([-best + e.x + rnd() * slop, e.y, c1], [e.vx, e.vy, 0], f.mass, A, type === 'ballista'); }); if (n) wins.push({ type, design: di, ammo: am, ty, tz, dist: best, shots: n, cost: f.cost }); });
       } }
   }
-  const step = Math.max(1, jobs.length / CAP); for (let i = 0; i < jobs.length; i += step) { jobs[Math.floor(i)](); if (performance.now() - t0 > 150000) break; }
+  const step = Math.max(1, jobs.length / CAP); for (let i = 0; i < jobs.length; i += step) { jobs[Math.floor(i)](); if (performance.now() - t0 > 900000) break; }
   wins.sort((a, b) => a.shots - b.shots || a.cost - b.cost); const kinds = new Set(wins.map(w => w.type + w.design));
   console.log(l.id.padEnd(9), `won ${wins.length}/${tried}`, 'designs', kinds.size, 'fastest', wins[0] ? `${wins[0].shots} ${wins[0].type}#${wins[0].design} ${wins[0].ammo} y${wins[0].ty.toFixed(0)} z${wins[0].tz.toFixed(0)} d${wins[0].dist.toFixed(0)}` : '-', 'median', wins[wins.length >> 1]?.shots ?? '-', 'cheapest', wins.length ? Math.min(...wins.map(w => w.cost)).toFixed(0) : '-', 'three-star', wins.filter(w => w.shots <= l.par.shots && w.cost <= l.par.cost).length, ((performance.now() - t0) / 1000).toFixed(0) + 's');
 }

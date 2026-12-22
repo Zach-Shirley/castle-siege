@@ -43,7 +43,7 @@ npm run dev
 npm test
 ```
 
-`npm test` checks that shots repeat exactly, every castle stands untouched, test shots do no harm, and the largest collapse stays within limits. `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m. The [latest results](docs/solver.md) show at least two different winning designs for every castle. `node tools/play.mjs` plays the game with real clicks at desktop and phone sizes.
+`npm test` checks that shots repeat exactly, every castle stands untouched, test shots do no harm, and the largest collapse stays within limits. `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m. The [latest results](docs/solver.md) show at least two different winning designs, and at least one plan worth three stars, for every castle. `node tools/play.mjs` plays the game with real clicks at desktop and phone sizes.
 
 TypeScript, three.js, Rapier, Vite.
 

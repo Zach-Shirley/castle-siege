@@ -77,7 +77,7 @@ export const LEVELS: Level[] = [
     build: c => { base(c); tower(c, 0, -6.2, 5, 5, 0, 11, 1.2, { merlons: true, mat: 'fine' }); tower(c, 0, 6.2, 5, 5, 0, 11, 1.2, { merlons: true, mat: 'fine' });
       c.tagged('arch', () => { c.wall(0, -3.7, 0, -2.4, 0, 4, 2.6, { len: 1.3 }); c.wall(0, 2.4, 0, 3.7, 0, 4, 2.6, { len: 1.3 }); c.arch(0, -2.4, 0, 2.4, 4, 2.2, 0.8, 2.6, 7, 'stone', 'stone', 7.4); }); c.wall(0, -3.7, 0, 3.7, 7.4, 3, 1.6, { len: 1.5 }); for (let i = 0; i < 5; i++) c.box(-0.8, 10.4, -3.7 + i * 1.48, 1.6, 0.4, 1.48, 'stone'); c.banner(0, 10.8, 0);
       c.wall(0, -20, 0, -8.7, 0, 6, 1.6, { merlons: true }); c.wall(0, 8.7, 0, 20, 0, 6, 1.6, { merlons: true }); },
-    goals: [banner('Bring down the gatehouse banner')], engines: ['trebuchet', 'ballista'], ammo: ['granite', 'iron'], budget: 480, shots: 8, dist: [40, 140], side: 5, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 3, cost: 380 } },
+    goals: [banner('Bring down the gatehouse banner')], engines: ['trebuchet', 'ballista'], ammo: ['granite', 'iron'], budget: 480, shots: 8, dist: [40, 140], side: 5, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 4, cost: 400 } },
 
   { id: 'ram', name: 'The Foot of the Tower', ask: 'Where should a ram strike?', hint: 'Low hits meet the most weight. Look for the joint between two kinds of stone.', sky: 'storm',
     build: c => { base(c); tower(c, 0, 0, 6, 6, 0, 13, 1.1, { matAt: (x, y) => y < 1 ? 'fine' : y < 3 && x < -1 ? 'rubble' : 'stone' }); cap(c, 0, 0, 6, 6, 13); c.wall(0, 3, 0, 16, 0, 7, 1.4, { merlons: true }); c.wall(0, -16, 0, -3, 0, 7, 1.4, { merlons: true }); },
@@ -99,7 +99,7 @@ export const LEVELS: Level[] = [
   { id: 'core', name: 'The Hollow Keep', ask: 'What is it built on inside?', hint: 'The front has a wide opening, and a timber frame carries the lantern tower.', sky: 'dusk',
     build: c => { base(c); tower(c, 0, 0, 10, 10, 0, 7, 1.4, { mat: 'fine', skip: (x, y, z) => x < -3 && Math.abs(z) < 2.4 && y > 1 && y < 5 , len: 1.8 });
       for (const x of [-1.7, 1.7]) for (const z of [-1.7, 1.7]) for (let q = 0; q < 4; q++) c.box(x - 0.35, q * 1.9, z - 0.35, 0.7, 1.9, 0.7, 'timber'); for (const z of [-1.7, 1.7]) c.box(-1.35, 3.5, z - 0.2, 2.7, 0.4, 0.4, 'timber'); c.floor(-2.4, -2.4, 2.4, 2.4, 7.6, 0.5, 'timber', 2.4, 'x'); tower(c, 0, 0, 4.2, 4.2, 8.1, 6, 0.8, {}); cap(c, 0, 0, 4.2, 4.2, 14.1); },
-    goals: [banner('Bring down the lantern tower')], engines: ['ballista', 'trebuchet', 'mangonel'], ammo: ['granite', 'iron', 'fire'], budget: 480, shots: 7, dist: [35, 130], side: 6, start: { engine: 'trebuchet', dist: 85 }, par: { shots: 3, cost: 260 } },
+    goals: [banner('Bring down the lantern tower')], engines: ['ballista', 'trebuchet', 'mangonel'], ammo: ['granite', 'iron', 'fire'], budget: 480, shots: 7, dist: [35, 130], side: 6, start: { engine: 'trebuchet', dist: 85 }, par: { shots: 4, cost: 400 } },
 
   { id: 'stones', name: 'The Standing Stones', ask: 'How far does one push go?', hint: 'Do not break them. Tip the first one over, high up, with something heavy.', sky: 'gold',
     build: c => { base(c, 34, 10); for (let i = 0; i < 6; i++) { const h = 5 + i * 1.2; c.box(-14 + i * 3.6, 0, -0.9, 0.5 + i * 0.06, h, 1.8, 'fine'); } c.box(8.4, 0, -0.9, 0.9, 12, 1.8, 'fine'); c.banner(8.85, 12, 0); },
