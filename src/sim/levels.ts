@@ -90,7 +90,7 @@ export const LEVELS: Level[] = [
 
   { id: 'buttress', name: 'The Great Hall', ask: 'What do buttresses do?', hint: 'The hall wall is tall and thin. It only stands because something leans on it.', sky: 'noon',
     build: c => { base(c); c.wall(0, -10, 0, 10, 0, 11, 0.7, { len: 2 }); for (const z of [-8, -2.7, 2.7, 8]) { for (let y = 0; y < 6; y++) c.box(-0.35 - (3.2 - y * 0.42), y * 1.4, z - 0.5, 3.2 - y * 0.42, 1.4, 1, 'stone'); } c.box(-0.5, 11, -10, 1, 0.4, 20, 'timber'); c.banner(0, 11.4, -4.5); c.banner(0, 11.4, 4.5); },
-    goals: [banner('Bring down both banners')], engines: ['trebuchet', 'ballista', 'mangonel'], ammo: ['granite', 'iron', 'rubble'], budget: 500, shots: 8, dist: [40, 140], side: 10, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 4, cost: 380 } },
+    goals: [banner('Bring down both banners')], engines: ['trebuchet', 'ballista', 'mangonel'], ammo: ['granite', 'iron', 'rubble'], budget: 500, shots: 8, dist: [40, 140], side: 10, start: { engine: 'trebuchet', dist: 90 }, par: { shots: 4, cost: 420 } },
 
   { id: 'patch', name: 'The Mended Wall', ask: 'Where is a wall weakest?', hint: 'Turn on the stress view. The darker patch is loose rubble, and the bell hangs right above it.', sky: 'noon',
     build: c => { base(c, 24, 26); const weak = (s: number, y: number): MatId => Math.abs(s - 18) < 3 && y < 6 ? 'rubble' : 'fine'; c.wall(0, -14, 0, 14, 0, 8, 2, { len: 1.8, matAt: weak }); c.wall(0, 0.8, 0, 7.2, 8, 3, 1.2, { len: 1.6 }); c.box(-0.9, 11, 0.8, 1.8, 0.5, 6.4, 'fine'); c.banner(0, 11.5, 4); c.wall(0, -14, 0, 0.4, 8, 0.9, 0.8, {}); c.wall(0, 7.6, 0, 14, 8, 0.9, 0.8, {}); tower(c, 0, -16.5, 5, 5, 0, 11, 1.1, { mat: 'fine', merlons: true }); tower(c, 0, 16.5, 5, 5, 0, 11, 1.1, { mat: 'fine', merlons: true }); },

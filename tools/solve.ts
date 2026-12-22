@@ -32,5 +32,5 @@ for (const l of LEVELS) {
   }
   const step = Math.max(1, jobs.length / CAP); for (let i = 0; i < jobs.length; i += step) { jobs[Math.floor(i)](); if (performance.now() - t0 > 150000) break; }
   wins.sort((a, b) => a.shots - b.shots || a.cost - b.cost); const kinds = new Set(wins.map(w => w.type + w.design));
-  console.log(l.id.padEnd(9), `won ${wins.length}/${tried}`, 'designs', kinds.size, 'fastest', wins[0] ? `${wins[0].shots} ${wins[0].type}#${wins[0].design} ${wins[0].ammo} y${wins[0].ty.toFixed(0)} z${wins[0].tz.toFixed(0)} d${wins[0].dist.toFixed(0)}` : '-', 'median', wins[wins.length >> 1]?.shots ?? '-', 'cheapest', wins.length ? Math.min(...wins.map(w => w.cost)).toFixed(0) : '-', ((performance.now() - t0) / 1000).toFixed(0) + 's');
+  console.log(l.id.padEnd(9), `won ${wins.length}/${tried}`, 'designs', kinds.size, 'fastest', wins[0] ? `${wins[0].shots} ${wins[0].type}#${wins[0].design} ${wins[0].ammo} y${wins[0].ty.toFixed(0)} z${wins[0].tz.toFixed(0)} d${wins[0].dist.toFixed(0)}` : '-', 'median', wins[wins.length >> 1]?.shots ?? '-', 'cheapest', wins.length ? Math.min(...wins.map(w => w.cost)).toFixed(0) : '-', 'three-star', wins.filter(w => w.shots <= l.par.shots && w.cost <= l.par.cost).length, ((performance.now() - t0) / 1000).toFixed(0) + 's');
 }
