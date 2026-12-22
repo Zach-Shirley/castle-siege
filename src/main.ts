@@ -1,5 +1,5 @@
 import './ui/style.css';
-import { LEVELS, makeCastle, type Level } from './sim/levels.ts';
+import { LEVELS, REGIONS, makeCastle, type Level } from './sim/levels.ts';
 import { initPhysics, STEP } from './sim/world.ts';
 import { AMMO, type EngineType } from './sim/engines.ts';
 import { View, type CamMode } from './render/view.ts';
@@ -66,7 +66,7 @@ function home(first = false): void {
 const go = (f: () => void): void => { sound.start(); sound.tap(); f(); };
 function list(free: boolean): void {
   clear(); inset(); sandbox = free; const got = LEVELS.reduce((s, l) => s + (save.levels[l.id]?.stars ?? 0), 0), nxt = LEVELS.findIndex((l, i) => !save.levels[l.id] && unlocked(i));
-  ui.append(h('main', { class: 'screen list' }, h('div', { class: 'head' }, h('button', { class: 'ico', 'aria-label': 'Back', html: ICON.back, onclick: () => go(() => home()) }), h('h2', {}, free ? 'Sandbox' : 'Castles'), h('span', { class: 'small num' }, free ? 'Any engine, no budget, endless shots' : `${got} of ${LEVELS.length * 3} stars`)), h('div', { class: 'grid' }, ...LEVELS.map((l, i) => { const open = free || unlocked(i), r = save.levels[l.id]; return h('button', { class: 'card' + (!free && i === nxt ? ' next' : ''), disabled: !open, onclick: () => go(() => start(l, free)) }, h('span', { class: 'pic', style: `background-image:url(thumbs/${l.id}.jpg)` }), h('span', { class: 'no num' }, open ? `Castle ${i + 1}` : 'Take more castles to open'), h('h3', {}, l.name), h('span', { class: 'q' }, l.ask), free ? '' : stars(r?.stars ?? 0)); }))));
+  ui.append(h('main', { class: 'screen list' }, h('div', { class: 'head' }, h('button', { class: 'ico', 'aria-label': 'Back', html: ICON.back, onclick: () => go(() => home()) }), h('h2', {}, free ? 'Sandbox' : 'Castles'), h('span', { class: 'small num' }, free ? 'Any engine, no budget, endless shots' : `${got} of ${LEVELS.length * 3} stars`)), ...REGIONS.map(R => h('section', { class: 'land' }, h('div', { class: 'land-head' }, h('h3', {}, R.name), h('span', { class: 'small' }, R.about), free ? '' : h('span', { class: 'small num' }, `${LEVELS.filter(l => l.region === R.id && save.levels[l.id]).length} of ${LEVELS.filter(l => l.region === R.id).length} taken`)), h('div', { class: 'grid' }, ...LEVELS.filter(l => l.region === R.id).map(l => { const i = LEVELS.indexOf(l), open = free || unlocked(i), r = save.levels[l.id]; return h('button', { class: 'card' + (!free && i === nxt ? ' next' : ''), disabled: !open, onclick: () => go(() => start(l, free)) }, h('span', { class: 'pic', style: `background-image:url(thumbs/${l.id}.jpg)` }), h('span', { class: 'no num' }, open ? `Castle ${i + 1}` : 'Take more castles to open'), h('h3', {}, l.name), h('span', { class: 'q' }, l.ask), free ? '' : stars(r?.stars ?? 0)); }))))));
 }
 /** Your own castles. */
 function yard(): void {
