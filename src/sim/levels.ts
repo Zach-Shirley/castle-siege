@@ -61,10 +61,10 @@ const drape = (c: Castle, x: number, y: number, z: number, w: number, h: number)
 export const LEVELS: Level[] = [
   // ---- The Barley Marches
   { id: 'watch', region: 'barley', name: 'The Watchtower', ask: 'Can you land a stone where you want it?', hint: 'Take a test shot, then move Distance until the dotted path meets the foot of the tower.', sky: 'barley-dawn',
-    build: c => { base(c); tower(c, 0, 0, 4.8, 4.8, 0, 10, 0.9, { batter: 0.03 }); const H = head(c, 0, 0, 4.2, 4.2, 10, 2, 0.8, 0.55); deck(c, 0, 0, H[2], H[3], 12); const f = last(c); crest(c, H, 12.35, 'stone'); c.banner(0, 12.35, 0);
+    build: c => { let f!: Block; base(c); c.tagged('tower', () => { tower(c, 0, 0, 4.8, 4.8, 0, 10, 0.9, { batter: 0.03 }); const H = head(c, 0, 0, 4.2, 4.2, 10, 2, 0.8, 0.55); deck(c, 0, 0, H[2], H[3], 12); f = last(c); crest(c, H, 12.35, 'stone'); }); c.banner(0, 12.35, 0);
       for (const s of [-1, 1]) { c.trim(f, 'cyl', 'iron', 1.6, 12.9, s * 1.6, 0.12, 1.1, 0.12); c.trim(f, 'cone', 'iron', 1.6, 13.5, s * 1.6, 0.7, -0.5, 0.7); c.trim(f, 'ball', 'glow', 1.6, 13.85, s * 1.6, 0.5, 0.6, 0.5); }
       c.wall(-1, 5, -1, 13, 0, 2, 1, { mat: 'rubble' }); c.wall(-1, -13, -1, -5, 0, 2, 1, { mat: 'rubble' }); },
-    goals: [banner()], engines: ['trebuchet'], ammo: ['granite'], budget: 450, shots: 8, dist: [55, 150], side: 5, start: { engine: 'trebuchet', dist: 129 }, par: { shots: 3, cost: 380 } },
+    goals: [{ kind: 'clear', tag: 'tower', amount: 0.5, text: 'Bring down the tower' }], engines: ['trebuchet'], ammo: ['granite'], budget: 450, shots: 8, dist: [55, 150], side: 5, start: { engine: 'trebuchet', dist: 146 } /* a little short, so the first miss teaches Distance */, par: { shots: 3, cost: 380 } },
 
   { id: 'palisade', region: 'barley', name: 'Palisade', ask: 'What is timber afraid of?', hint: 'Stone bounces off springy timber. Try a fire pot, then wait.', sky: 'barley-gold',
     build: c => { base(c); for (const z of [-3.2, 3.2]) for (const x of [-3.2, 3.2]) for (let y = 0; y < 3; y++) c.box(x - 0.3, y * 2.4, z - 0.3, 0.6, 2.4, 0.6, 'timber');

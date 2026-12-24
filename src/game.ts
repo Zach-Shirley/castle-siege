@@ -65,16 +65,22 @@ export class Game {
     const r = this.type === 'ballista' ? 0.1 : Math.cbrt(this.engine.shotMass / AMMO[this.ammo].density * 0.75 / Math.PI), h = s.reach(path, r); if (h && !s.castle.blocks[h.block].fixed) { const b = s.castle.blocks[h.block], wood = b.mat === 'timber' || b.mat === 'rotten', old = b.mat === 'rotten', what = b.mat === 'thatch' || b.mat === 'shingle' || b.mat === 'slate' ? 'the roof' : wood ? old ? 'old timber' : 'timber' : b.mat === 'rubble' ? 'loose rubble' : 'stone'; return { text: s.owner[h.block] === -1 ? `Would hit ${what}, ${Math.max(1, Math.round(h.p[1]))} m up` : 'Would hit fallen pieces', p: h.p, hit: true, end: h.i }; }
     const p: V3 = h ? h.p : path.slice(-3) as V3; return { text: this.miss(p, path, r), p, hit: false, end: h ? h.i : path.length };
   }
+  /** What a finished miss did. The standing line under it says which way to move, so the two never repeat or argue. */
+  private missed([x, , z]: number[]): string {
+    const s = this.siege, up = s.castle.blocks.filter(b => !b.fixed && s.owner[b.id] === -1 && b.hi[0] > (this.level.behind ?? -1e9)); if (!up.length) return 'Nothing left standing there.';
+    const x0 = Math.min(...up.map(b => b.lo[0])), x1 = Math.max(...up.map(b => b.hi[0])), z0 = Math.min(...up.map(b => b.lo[2])), z1 = Math.max(...up.map(b => b.hi[2])), m = (v: number): string => `${Math.max(1, Math.round(v))} m`;
+    return z < z0 - 0.3 ? `That one fell ${m(z0 - z)} to the left.` : z > z1 + 0.3 ? `That one fell ${m(z - z1)} to the right.` : x < x0 ? `That one fell ${m(x0 - x)} short.` : x > x1 ? `That one flew ${m(x - x1)} past the castle.` : 'That one came down without touching a wall.';
+  }
   /** What happened to that shot, in words a new player can act on. */
   private verdict(test: boolean): string {
     const s = this.siege, q = this.lastShot, fell = this.down() - this.before[0], opened = s.brokenJoints - this.before[1];
     if (this.type !== 'ram') {
       if (!q || !q.landed) return 'The shot never reached the castle. Change the release, or add power.';
       if (q.struck < 0 || q.bounced && fell <= 0) {
-        return this.miss(q.landed);
+        return this.missed(q.landed);
       }
       const b = s.castle.blocks[q.struck], up = q.landed && Math.hypot(q.landed[0] - b.c[0], q.landed[1] - b.c[1]) < 3 ? q.landed[1] : b.c[1], at = `${Math.max(1, Math.round(up))} m up`; if (test) return `Would hit ${at}.`;
-      if (fell <= 0 && opened <= 0) { if (q.ammo.fire) return b.mat === 'timber' || b.mat === 'rotten' ? 'The fire went out before it took hold. Try again in the same place.' : 'The fire landed on stone, which does not burn. Get it onto timber.'; return b.mat === 'timber' || b.mat === 'rotten' ? `Hit timber ${at}, but it only bent. Try fire, or something heavier.` : `Hit ${at}, but the wall held. Try a heavier shot, more speed, or a weaker spot.`; }
+      if (fell <= 0 && opened <= 0) { if (q.ammo.fire) return b.mat === 'timber' || b.mat === 'rotten' ? 'The fire went out before it took hold. Try again in the same place.' : 'The fire landed on stone, which does not burn. Get it onto timber.'; return b.mat === 'timber' || b.mat === 'rotten' ? `Hit timber ${at}, but it only bent. Try ${this.level.ammo.includes('fire') ? 'fire, or ' : ''}something heavier${this.level.ammo.includes('fire') ? '' : ', more speed, or the same place again'}.` : `Hit ${at}, but the wall held. Try a heavier shot, more speed, or a weaker spot.`; }
       if (fell <= 0) return `Hit ${at} and cracked ${opened} joint${opened > 1 ? 's' : ''}. Hit the same place again.`; return `Hit ${at}. ${fell} stone${fell > 1 ? 's' : ''} came down. What is still holding the rest?`.replace('stones', b.mat === 'timber' || b.mat === 'rotten' ? 'pieces' : 'stones');
     }
     if (!this.engine.hits.length) return 'The log swung through and touched nothing solid. Move Sideways to a part that still stands.'; if (fell <= 0 && opened <= 0) return 'The wall held. Try a longer pull, a heavier log, or a different height.'; return fell > 0 ? `${fell} stone${fell > 1 ? 's' : ''} came down. Swing again at the gap.` : `Cracked ${opened} joint${opened > 1 ? 's' : ''}. Swing again in the same place.`;

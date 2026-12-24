@@ -28,8 +28,8 @@ const host: HudHost = {
   camera() { const o: CamMode[] = ['engine', 'castle', 'over']; view.look(o[(o.indexOf(view.mode) + 1) % 3]); sound.tap(); },
   pause() { pause(); }, hint() { hud?.tell(level.hint, 9); sound.tap(); },
   fire() { shoot(false); }, test() { shoot(true); }, skip() { skipping = true; },
-  moved() { view.machine?.place(game!.siege.place); live(); view.hold = 0; if (view.mode !== 'castle' && view.mode !== 'over') view.look('castle'); },
-  changed() { live(); hud?.paint(); if (view.mode !== 'engine' && !view.userMoved) view.look('engine'); }, use(t) { game!.use(t); sound.tap(); live(); hud?.paint(); },
+  moved() { hud?.settle(); view.machine?.place(game!.siege.place); live(); view.hold = 0; if (view.mode !== 'castle' && view.mode !== 'over') view.look('castle'); },
+  changed() { hud?.settle(); live(); hud?.paint(); if (view.mode !== 'engine' && !view.userMoved) view.look('engine'); }, use(t) { hud?.settle(); game!.use(t); sound.tap(); live(); hud?.paint(); },
   again() { start(level, sandbox); }, next() { const i = LEVELS.indexOf(level); start(LEVELS[Math.min(LEVELS.length - 1, i + 1)], false); }, list() { list(sandbox); }, hover(t) { live(t); }, tick() { sound.tick(); },
 };
 /** Paths are remembered by design, so they move with the engine when you do. */
@@ -44,7 +44,7 @@ function shoot(test: boolean): void {
 function attach(g: Game): void {
   g.onEngine = () => { view.setMachine(g.engine, g.type === 'ram' ? 'granite' : g.ammo); };
   g.onLaunch = s => { if (!skipping) { view.release(s); if (save.slowHits && !save.reduce) autoSlow = 0.5; } };
-  g.onTrial = t => { if (t.broke) hud?.tell(`${t.broke} timber${t.broke > 1 ? 's' : ''} broke. Use thicker timber, more bracing or less power.`, 6); else if (t.notes.length) hud?.tell(t.notes[0], 6); else if (g.said && (g.phase === 'test' || g.phase === 'fire')) { if (t.real) hud?.tell(g.said, 20); else if (!save.levels.watch && g.tests === 1) hud?.tell('The ring marks where the shot lands. It moves with the engine, so slide Distance until it is where you want it.', 14); } };
+  g.onTrial = t => { if (t.broke) hud?.tell(`${t.broke} timber${t.broke > 1 ? 's' : ''} broke. Use thicker timber, more bracing or less power.`, 6); else if (t.notes.length) hud?.tell(t.notes[0], 6); else if (g.said && (g.phase === 'test' || g.phase === 'fire')) { if (t.real) hud?.tell(g.said, 20, true); else if (!save.levels.watch && g.tests === 1) hud?.tell('The ring marks where the shot lands. It moves with the engine, so slide Distance until it is where you want it.', 14); } };
   g.onPhase = () => {
     skipping = false; live(); hud?.paint();
     if (g.phase === 'setup') { if (g.type === 'ram') view.hold = 1.6; else if (!view.restore() && view.mode === 'engine') view.look('castle'); }

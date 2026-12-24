@@ -20,7 +20,7 @@ Status: playable and still being improved.
 
 ## How to play
 
-1. Take a **test shot**. A dotted path stays behind.
+1. Take a **test shot**. A dotted path stays behind. The first castle starts a little out of range, so your first job is to move closer.
 2. Move the engine with **Distance** and **Sideways** until the path meets the part you want to hit.
 3. Turn on the **stress view** to see what is carrying the weight. **Fire**.
 4. Change the engine in the **workshop** whenever you like. Stay inside the budget.
@@ -44,7 +44,7 @@ npm run dev
 npm test
 ```
 
-`npm test` checks that shots repeat exactly, every castle stands untouched, test shots do no harm, and the largest collapse stays within limits, and the "would hit" line agrees with the real shot. `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m. The [latest results](docs/solver.md) show at least two different winning designs, and at least one plan worth three stars, for every castle. `node tools/play.mjs` plays the game with real clicks at desktop and phone sizes.
+`npm test` checks that shots repeat exactly, every castle stands untouched, test shots do no harm, the largest collapse stays within limits, and the "would hit" line agrees with the real shot (49 of 51 aims at the last run; the test asks for 95%). `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m. The [latest results](docs/solver.md) show at least two different winning designs, and at least one plan worth three stars, for every castle. `node tools/play.mjs` plays the game with real clicks at desktop and phone sizes.
 
 TypeScript, three.js, Rapier, Vite.
 
@@ -52,7 +52,8 @@ TypeScript, three.js, Rapier, Vite.
 
 - Needs WebGL 2. Older phones may run slowly; Settings has lighter graphics.
 - Progress is kept in your browser only.
-- Difficulty was set by a solver, plus one AI tester playing the first three castles without help. No person's play has been measured yet.
+- Difficulty was set by a solver, plus AI testers playing the first three castles without help. No person's play has been measured yet.
+- Tested in Chrome on Windows, at desktop size and at phone size with simulated touch. Not yet tested on a real phone, or in Safari or Firefox.
 
 ## Credits
 

@@ -22,7 +22,10 @@ export class Hud {
   private at = h('div', { class: 'where', role: 'status' }); private tip = h('p', { class: 'tip small' });
   /** The standing answer to "what would this hit?" */
   where(w: { text: string; hit: boolean } | null): void { const g = this.g; this.at.textContent = w ? w.text : g.type === 'ram' ? 'Move Sideways to choose where the log strikes.' : g.phase === 'setup' ? 'Take a test shot to see where this engine throws.' : ''; this.at.classList.toggle('hit', !!w?.hit); }
-  tell(s: string, secs = 4): void { this.say.textContent = s; this.say.classList.remove('off'); clearTimeout(this.sayT); this.sayT = window.setTimeout(() => this.say.classList.add('off'), secs * 1000); }
+  private about = false;
+  /** about: this is about the last shot, so it goes once the engine moves or changes. */
+  tell(s: string, secs = 4, about = false): void { this.about = about; this.say.textContent = s; this.say.classList.remove('off'); clearTimeout(this.sayT); this.sayT = window.setTimeout(() => this.say.classList.add('off'), secs * 1000); }
+  settle(): void { if (this.about) { this.about = false; this.say.classList.add('off'); } }
   private form(): void {
     const g = this.g; if (this.built === g.type) return; this.built = g.type; this.sets.clear(); const S = SPECS[g.type]; this.blurb.textContent = S.blurb; const kids: Node[] = [this.blurb]; let grp = '';
     const groups: Record<string, string> = { Power: 'Power', Release: 'Release', Frame: 'Frame' };

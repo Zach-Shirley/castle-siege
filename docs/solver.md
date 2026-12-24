@@ -4,7 +4,7 @@ Measured on 2026-12-22 with `node tools/solve.ts all 0.6 28`. The solver samples
 
 | Castle | Plans that won | Different designs that won | Fewest shots | Typical shots | Cheapest winner | Plans worth three stars |
 |---|---|---|---|---|---|---|
-| The Watchtower | 23 of 29 | 4 | 1 | 2 | 217 crowns | 3 |
+| The Watchtower* | 23 of 32 | 4 | 1 | 2 | 217 crowns | 4 |
 | Palisade | 13 of 28 | 7 | 1 | 1 | 164 crowns | 4 |
 | The Propped Granary | 17 of 29 | 4 | 1 | 1 | 136 crowns | 11 |
 | The Round Keep | 23 of 28 | 5 | 1 | 3 | 217 crowns | 12 |
@@ -22,3 +22,5 @@ Measured on 2026-12-22 with `node tools/solve.ts all 0.6 28`. The solver samples
 | The Mended Wall | 11 of 28 | 5 | 2 | 6 | 217 crowns | 6 |
 | The Hollow Keep | 12 of 28 | 7 | 1 | 2 | 136 crowns | 11 |
 | The Crown Fortress | 19 of 28 | 10 | 1 | 3 | 136 crowns | 14 |
+
+\* Measured again on 2026-12-24 with `node tools/solve.ts watch 0.6 32`, after its goal changed from the banner to half of the tower.
