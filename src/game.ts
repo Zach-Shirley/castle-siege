@@ -81,7 +81,9 @@ export class Game {
       }
       const b = s.castle.blocks[q.struck], up = q.landed && Math.hypot(q.landed[0] - b.c[0], q.landed[1] - b.c[1]) < 3 ? q.landed[1] : b.c[1], at = `${Math.max(1, Math.round(up))} m up`; if (test) return `Would hit ${at}.`;
       if (fell <= 0 && opened <= 0) { if (q.ammo.fire) return b.mat === 'timber' || b.mat === 'rotten' ? 'The fire went out before it took hold. Try again in the same place.' : 'The fire landed on stone, which does not burn. Get it onto timber.'; return b.mat === 'timber' || b.mat === 'rotten' ? `Hit timber ${at}, but it only bent. Try ${this.level.ammo.includes('fire') ? 'fire, or ' : ''}something heavier${this.level.ammo.includes('fire') ? '' : ', more speed, or the same place again'}.` : `Hit ${at}, but the wall held. Try a heavier shot, more speed, or a weaker spot.`; }
-      if (fell <= 0) return `Hit ${at} and cracked ${opened} joint${opened > 1 ? 's' : ''}. Hit the same place again.`; return `Hit ${at}. ${fell} stone${fell > 1 ? 's' : ''} came down. What is still holding the rest?`.replace('stones', b.mat === 'timber' || b.mat === 'rotten' ? 'pieces' : 'stones');
+      if (fell <= 0) return `Hit ${at} and cracked ${opened} joint${opened > 1 ? 's' : ''}. Hit the same place again.`;
+      if (this.goals.some(g => g.goal.lost && !g.met && fell > 0.5 * s.castle.blocks.filter(k => k.tag === g.goal.tag).length)) return `Hit ${at}. The tower sank, but it still stands. Hit it again.`;
+      return `Hit ${at}. ${fell} stone${fell > 1 ? 's' : ''} came down. What is still holding the rest?`.replace('stones', b.mat === 'timber' || b.mat === 'rotten' ? 'pieces' : 'stones');
     }
     if (!this.engine.hits.length) return 'The log swung through and touched nothing solid. Move Sideways to a part that still stands.'; if (fell <= 0 && opened <= 0) return 'The wall held. Try a longer pull, a heavier log, or a different height.'; return fell > 0 ? `${fell} stone${fell > 1 ? 's' : ''} came down. Swing again at the gap.` : `Cracked ${opened} joint${opened > 1 ? 's' : ''}. Swing again in the same place.`;
   }

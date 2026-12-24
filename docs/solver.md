@@ -23,4 +23,4 @@ Measured on 2026-12-22 with `node tools/solve.ts all 0.6 28`. The solver samples
 | The Hollow Keep | 12 of 28 | 7 | 1 | 2 | 136 crowns | 11 |
 | The Crown Fortress | 19 of 28 | 10 | 1 | 3 | 136 crowns | 14 |
 
-\* Measured again on 2026-12-24 with `node tools/solve.ts watch 0.6 32`, after its goal changed from the banner to half of the tower.
+\* Measured again on 2026-12-24 with `node tools/solve.ts watch 0.6 32`, after its goal changed from the banner to half of the tower's stones losing half their height, toppling or shattering.
