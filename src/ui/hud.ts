@@ -21,7 +21,7 @@ export class Hud {
   }
   private at = h('div', { class: 'where', role: 'status' }); private tip = h('p', { class: 'tip small' });
   /** The standing answer to "what would this hit?" */
-  where(w: { text: string; hit: boolean } | null): void { const g = this.g; this.at.textContent = w ? w.text : g.type === 'ram' ? 'Move Sideways to choose where the log strikes.' : g.phase === 'setup' ? 'Take a test shot to see where this engine throws.' : ''; this.at.classList.toggle('hit', !!w?.hit); }
+  where(w: { text: string; hit: boolean } | null): void { const g = this.g; this.at.textContent = w ? w.text : g.type === 'ram' ? 'Click or tap the wall to choose where the log strikes.' : g.phase === 'setup' ? 'Click or tap the castle to aim, or take a test shot.' : ''; this.at.classList.toggle('hit', !!w?.hit); }
   private about = false;
   /** about: this is about the last shot, so it goes once the engine moves or changes. */
   tell(s: string, secs = 4, about = false): void { this.about = about; this.say.textContent = s; this.say.classList.remove('off'); clearTimeout(this.sayT); this.sayT = window.setTimeout(() => this.say.classList.add('off'), secs * 1000); }

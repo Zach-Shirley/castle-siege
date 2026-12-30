@@ -182,6 +182,8 @@ export class Siege {
     const ball = new RAPIER.Ball(r), q = { x: 0, y: 0, z: 0, w: 1 }; for (let i = 0; i + 5 < pts.length; i += 3) { if (pts[i + 3] < -45) continue; const a = { x: pts[i], y: pts[i + 1], z: pts[i + 2] }, v = { x: pts[i + 3] - a.x, y: pts[i + 4] - a.y, z: pts[i + 5] - a.z }, h = this.world.castShape(a, q, v, ball, 0, 1, true, undefined, undefined, undefined, undefined, c => this.byHandle.has(c.handle)); if (h) { const t = h.time_of_impact; return { p: [a.x + v.x * t, a.y + v.y * t, a.z + v.z * t], block: this.byHandle.get(h.collider.handle)!, i }; } }
     return null;
   }
+  /** First stone along a line of sight. */
+  sight(o: V3, d: V3): { p: V3; block: number } | null { const h = this.world.castRay(new RAPIER.Ray({ x: o[0], y: o[1], z: o[2] }, { x: d[0], y: d[1], z: d[2] }), 400, true, undefined, undefined, undefined, undefined, c => this.byHandle.has(c.handle)); return h ? { p: [o[0] + d[0] * h.timeOfImpact, o[1] + d[1] * h.timeOfImpact, o[2] + d[2] * h.timeOfImpact], block: this.byHandle.get(h.collider.handle)! } : null; }
   forget(s: Shot): void { for (const [h, q] of this.shotHandle) if (q === s) this.shotHandle.delete(h); s.done = true; this.world.removeRigidBody(s.rb); const i = this.shots.indexOf(s); if (i >= 0) this.shots.splice(i, 1); }
 
   private stepEngine(): void {

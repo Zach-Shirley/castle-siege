@@ -66,7 +66,11 @@ export class View {
   private kept: { mode: CamMode; yaw: number; pitch: number; dist: number; want: THREE.Vector3 } | null = null;
   keep(): void { this.kept = this.userMoved && this.mode !== 'follow' && this.mode !== 'engine' ? { mode: this.mode, yaw: this.yaw, pitch: this.pitch, dist: this.wantDist, want: this.want.clone() } : null; }
   restore(): boolean { const k = this.kept; if (!k || this.userMoved) return false; this.look(k.mode); this.want.copy(k.want); this.wantDist = k.dist; const g = this.goal!; g.yaw = k.yaw; g.pitch = k.pitch; while (g.yaw - this.yaw > Math.PI) g.yaw -= 6.28319; while (g.yaw - this.yaw < -Math.PI) g.yaw += 6.28319; this.watching = null; this.userMoved = true; return true; }
+  /** The shot is over and dealt with: do not mark where it landed any more. */
+  seen(): void { this.watching = null; }
   chase(s: Shot): void { this.mark(null); this.followed = s; this.mode = 'follow'; this.goal = null; }
+  /** The stone under a point on the screen. */
+  under(px: number, py: number): { p: [number, number, number]; block: number } | null { if (!this.siege) return null; const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const o = r.ray.origin, d = r.ray.direction, h = this.siege.sight([o.x, o.y, o.z], [d.x, d.y, d.z]); return h && !this.siege.castle.blocks[h.block].fixed ? h : null; }
   /** Ring on the ground where a shot came down. */
   private ring: THREE.Mesh | null = null;
   mark(p: [number, number, number] | null, wall = false): void {
