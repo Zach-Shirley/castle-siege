@@ -61,3 +61,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px
  #sheet{left:auto;right:0;width:330px;bottom:auto;top:62px}#shop,#aim,#book{left:auto;right:0;width:330px;top:110px;height:auto;bottom:0;border-radius:16px 0 0 0;padding-right:max(14px,env(safe-area-inset-right))}#shop{padding-right:env(safe-area-inset-right)}#shop.slim{bottom:auto}.build-pal{bottom:66px;height:76px}#goal{right:auto;left:12px;top:60px;width:270px}#say{right:350px;bottom:14px}.build-pal~#say{right:auto;max-width:440px;bottom:150px}.home h1{font-size:54px}.home p{margin:8px 0 14px}.grid{grid-template-columns:1fr 1fr}.result .why{display:none}.result .box{width:min(620px,100%)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* sideways phones: the goal sits beside the buttons, so the tower's flag shows */
+@media (max-height:520px) and (min-width:760px){#goal{top:max(10px,env(safe-area-inset-top))}}
+/* big screens: words large enough to read from a desk */
+@media (min-width:1181px) and (min-height:600px){.small,.s .h,.trial,.trial *,#key{font-size:15px}.s .l,.cost .l,.blurb,.tabs button,.chip,.piece span{font-size:15px}#goal h3{font-size:21px}#goal .g{font-size:17px}#say{font-size:18px}.home p{font-size:20px}.home .btn{font-size:18px}}

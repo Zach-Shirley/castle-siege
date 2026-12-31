@@ -39,7 +39,7 @@ function live(hover: Trial | null = null): void {
 }
 /** Point at a stone and the engine moves to hit it. An engine that has not been tested takes its free test shot first. */
 function point(x: number, y: number): void {
-  const g = game, t = view.under(x, y); if (!g || !hud || paused || g.phase !== 'setup' || !t) return; g.target = t; sound.tap(); if (g.type !== 'ram' && !g.trialNow()) { shoot(true); hud.tell('A free test shot first, then the engine moves to hit that spot.', 6); return; } aimed();
+  const g = game, t = view.under(x, y); if (!g || !hud || paused || g.phase !== 'setup') return; if (!t) { hud.tell(`That spot isn't part of the castle. ${touch ? 'Tap' : 'Click'} its stones to aim.`, 3); return; } g.target = t; sound.tap(); if (g.type !== 'ram' && !g.trialNow()) { shoot(true); hud.tell('A free test shot first, then the engine moves to hit that spot.', 6); return; } aimed();
 }
 function aimed(): boolean {
   const g = game!, was = g.dist + ' ' + g.side, a = g.aim(); if (!a) return false; view.seen(); view.machine?.place(g.siege.place); live(); hud?.settle(); hud?.paint(); view.hold = 0; if (a.ok && !save.seen.includes('aim')) { save.seen.push('aim'); store(save); } if (a.why) hud?.tell(a.why, 7, true); else if (was !== g.dist + ' ' + g.side) hud?.tell('Aimed. Fire when you are ready.', 3, true); return true;
