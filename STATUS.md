@@ -1,32 +1,29 @@
 # Castle Siege: status
 
-Updated 2 January 2027. Branch `next-round`, not pushed. The live game is still the older `main`.
+Updated 2 January 2027. Branch `shoot-back`, not pushed. The live game is `main` at `eaccc58`.
 
 ## Open it
-`npm run dev`, then http://localhost:5341/. Live (older) version: https://zach-shirley.github.io/castle-siege/
+`npm run dev`, then http://localhost:5341/ and castle 4, The Round Keep. Live version: https://zach-shirley.github.io/castle-siege/
 
 ## New in this round
-- **Defenders** on all 18 castles and on castles players build. They fall with the walls, jump from fire and surrender at the end. The result shows how many were beaten and the longest throw, and the castle list keeps the best count.
-- **The fall is the show:** panels clear away while a shot flies, the view leans in on the falling stones, and the win screen circles the ruin.
-- Click the ring to fire. Leaving or restarting a siege asks first. Clicks just beside open timber still count.
-- Changing ammunition no longer swings the view away from the castle. Castles open on the castle, with the banner in sight.
-- Palisade now has two towers and the Granary has more legs, because a newcomer won both with the first shot.
-- Fewer numbers, and the buttons at the top have names on desktop.
+- **Four castles shoot back**: The Round Keep (it teaches it), Keystone, The Mended Wall and The Crown Fortress (two catapults). The catapult loads during one of your shots and answers the next. A hit smashes your engine and costs one shot.
+- Three answers, each with a price: hit it twice (the first hit also makes it lose a turn), stand beyond its reach (lighter stones or a dearer engine), or win first. It is announced when it loads, a line under the aim says what the next shot risks, and it never takes your last shot. Off in the sandbox.
+- **Sturdier castles**: Behind the Curtain, Spare the Chapel and The Hollow Keep typically fell to 1 shot and now take about 5. Crag Castle and The Crown Fortress were strengthened too.
+- **A clipped flag no longer wins.** One stone could knock the flag off a standing tower and count as a win. Fixed on The Round Keep, Crag Castle, The Hollow Keep, and checked on Behind the Curtain and The Crown Fortress.
+- Changed castles keep the old stars and say "Rebuilt since". Once the new castle is won with as many stars, its own best shots and cost replace the old ones. The two are never mixed.
+- The flag and the foot of the castle are no longer hidden by panels on desktop. Defenders no longer stand just outside a round wall.
 
 ## Tested
-- `npm test`: all 88 checks pass. Collapses are identical with and without defenders (Watchtower, Palisade, Twins).
-- All 18 castles won by the solver with imperfect aim: `docs/solver.md`.
-- `tools/play.mjs` (real clicks at desktop, phone and sideways): 46 of 50. Three misses were frame rate, one was the desktop pause check; pause was then checked on its own with a pretend clock and works. A later re-run timed out because the PC was at 100%. Damaged and older saves load.
-- Screens looked at in headless Chrome: desktop, 390x844, 360x640, 844x390, 1024x600.
+- `npm test`: all 150 checks pass, including the new rules, old saves, and that their catapults never change how a castle falls.
+- The solver wins all 18 castles with imperfect aim: `docs/solver.md`.
+- Two fresh AI players on castle 4, from pictures only. The first found the catapult too easy to remove, so it was redesigned. The second won by standing back (3 shots, 3 stars), then by knocking it out (6 shots, 2 stars), and would keep it. The reach was then raised from 150 to 175 m and the loading warning added; nobody has played that last version.
+- `SLOW=5 node tools/play.mjs` (real clicks at desktop, phone and sideways): 47 of 50. The three misses are frame rate (2 to 9 a second) on a PC at 100%.
+- Two catapults add under 1 ms a frame while firing and almost nothing otherwise (simulation only, not drawing).
 
 ## Not tested
-- A real phone, Safari, Firefox. Nobody has listened to the new sounds (armour clank, thud).
-- Smoothness: the PC was fully busy, so frame rates measured low (5 to 22 a second) with or without defenders. They cost about 1 ms a frame.
-- A second newcomer on the changed castles 2 and 3.
+- Smoothness: the PC stayed at 100%, so frame rate was not measured.
+- A real phone, Safari, Firefox. Nobody has listened to the new sounds (their catapult being cocked, your engine breaking).
 
 ## Weak spots
-- Later castles can still fall to one good shot (Behind the Curtain, Spare the Chapel, The Hollow Keep). Only castles 2 and 3 were made harder.
-- Defenders never fight back. They are there to fall.
-
-## Question for Zach
-Should defenders shoot back, for example by damaging your engine if you stand too close?
+- One stone at the flag can still win The Standing Stones, The Foot of the Tower and The Empty Purse. Three Arches often falls to one good shot.
+- Neither fresh player was ever hit, so the smashed engine has only been seen in my own test pictures.
