@@ -10,13 +10,14 @@ import { Stage } from './stage.ts';
 import { Masonry } from './masonry.ts';
 import { Machine, ammoMesh } from './machine.ts';
 import { Dust } from './dust.ts';
+import { People } from './people.ts';
 
 export type CamMode = 'engine' | 'castle' | 'follow' | 'over';
 export interface Trace { id: number; pts: number[]; color: number; line: Line2 }
 
 export class View {
   gl: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(42, 1, 0.3, 2000); canvas: HTMLCanvasElement; low: boolean;
-  stage: Stage | null = null; masonry: Masonry | null = null; machine: Machine | null = null; dust: Dust | null = null; siege: Siege | null = null; level: Level | null = null;
+  stage: Stage | null = null; masonry: Masonry | null = null; machine: Machine | null = null; dust: Dust | null = null; people: People | null = null; siege: Siege | null = null; level: Level | null = null;
   mode: CamMode = 'castle'; yaw = 0; pitch = 0.3; dist = 60; target = new THREE.Vector3(); private want = new THREE.Vector3(); private wantDist = 60; private shake = 0; private shots = new Map<Shot, THREE.Object3D>(); traces: Trace[] = []; private w = 1; private h = 1; lost = false; private followed: Shot | null = null; private watching: Shot | null = null; idleSpin = false; inset: { left: number; right: number; bottom: number; top?: number } = { left: 0, right: 0, bottom: 0 }; private stressOn = false; frame = 0; userMoved = false; hold = 0; reduce = false;
   extra = new THREE.Group();
   constructor(canvas: HTMLCanvasElement, low: boolean) {
@@ -36,18 +37,19 @@ export class View {
   private off: [number, number] | null = null;
   private offset(dt: number): void { const L = this.inset.left - this.inset.right, B = this.inset.bottom - (this.inset.top ?? 0), k = 1 - Math.exp(-dt * 4), o = this.off ??= [L, B]; o[0] += (L - o[0]) * k; o[1] += (B - o[1]) * k; const [l, b] = o; this.cam.setViewOffset(this.w, this.h, -l / 2, b / 2, this.w, this.h); }
   load(level: Level, siege: Siege): void {
-    this.clear(); this.circling = false; this.off = null; this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low, this.gl); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, this.stage.region, this.stage.mood.lit ?? 1); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
+    this.clear(); this.circling = false; this.off = null; this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low, this.gl); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, this.stage.region, this.stage.mood.lit ?? 1); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); this.crowd(); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
   }
+  private crowd(): void { this.people?.dispose(); this.people = null; if (this.siege?.garrison?.men.length && this.stage) { this.people = new People(this.siege.garrison, this.level!.region); this.stage.scene.add(this.people.group); } }
   /** Replace the castle but keep the land and the camera. */
   swap(siege: Siege): void { this.masonry?.group.removeFromParent(); this.masonry?.dispose(); this.siege = siege; siege.smooth = true; this.masonry = new Masonry(siege, this.stage!.region, this.stage!.mood.lit ?? 1); this.stage!.scene.add(this.masonry.group); if (this.stressOn) this.masonry.setStress(true); }
-  clear(): void { this.dropTraces(); this.mark(null); this.watching = this.followed = null; for (const m of this.shots.values()) m.removeFromParent(); this.shots.clear(); this.machine?.dispose(); this.masonry?.dispose(); this.dust?.dispose(); this.stage?.dispose(); this.machine = null; this.stage = null; this.masonry = null; }
+  clear(): void { this.dropTraces(); this.mark(null); this.watching = this.followed = null; for (const m of this.shots.values()) m.removeFromParent(); this.shots.clear(); this.machine?.dispose(); this.masonry?.dispose(); this.people?.dispose(); this.people = null; this.dust?.dispose(); this.stage?.dispose(); this.machine = null; this.stage = null; this.masonry = null; }
   engineNow: Engine | null = null; ammoNow = 'granite';
   setMachine(e: Engine | null, ammo = 'granite'): void { if (this.machine) { this.machine.group.removeFromParent(); this.machine.dispose(); this.machine = null; } this.engineNow = e; this.ammoNow = ammo; if (!e || !this.stage || !this.siege) return; this.machine = new Machine(e, ammo); this.machine.place(this.siege.place); this.machine.stress = this.stressOn; this.stage.scene.add(this.machine.group); }
   setStress(on: boolean): void { this.stressOn = on; this.masonry?.setStress(on); if (this.machine) this.machine.stress = on; }
 
   private spot(mode: CamMode): { t: THREE.Vector3; d: number; yaw: number; pitch: number } {
     const s = this.siege!, l = this.level!, p = s.place, tall = Math.min(1.25, Math.max(1, 1.05 / Math.max(0.45, this.cam.aspect))), v = l.view ?? { r: 38, h: 13 }, portrait = this.cam.aspect < 0.8 ? 1.45 : 1;
-    if (mode === 'castle') return { t: new THREE.Vector3(0, v.h * 0.42, 0), d: v.r * tall * portrait * 1.1, yaw: Math.PI + 0.72, pitch: v.pitch ?? 0.11 };
+    if (mode === 'castle') { let top = 0; for (const b of s.castle.blocks) if (b.mat === 'gold') top = Math.max(top, b.c[1]); const mid = Math.max(v.h * 0.42, (top + 2.6) / 2 - 1), room = Math.max(0.35, 1 - ((this.inset.top ?? 0) + this.inset.bottom) / this.h); /* the whole castle, flag and all, between the panels */ return { t: new THREE.Vector3(0, mid, 0), d: Math.max(v.r * tall * portrait, (top + 4) / 0.768 / room), yaw: Math.PI + 0.72, pitch: v.pitch ?? 0.11 }; }
     if (mode === 'over') { const mid = p.x / 2; return { t: new THREE.Vector3(mid, 3, p.z / 2), d: Math.max(46, Math.abs(p.x) * 1.02) * tall * portrait, yaw: Math.PI / 2 - 0.25, pitch: 0.5 }; }
     const big = s.engine?.type === 'trebuchet' ? 1 : s.engine?.type === 'ram' ? 0.85 : 0.6; return { t: new THREE.Vector3(p.x + (s.engine?.type === 'ram' ? 1.5 : 0), 3.4 * big, p.z), d: 24 * big * tall * portrait, yaw: Math.PI - 0.95, pitch: 0.12 };
   }
@@ -71,12 +73,16 @@ export class View {
   seen(): void { this.watching = this.followed = null; if (this.mode === 'follow') this.look('castle'); }
   chase(s: Shot): void { this.mark(null); this.followed = s; this.mode = 'follow'; this.goal = null; }
   /** The stone under a point on the screen. */
-  under(px: number, py: number): { p: [number, number, number]; block: number } | null { if (!this.siege) return null; const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const o = r.ray.origin, d = r.ray.direction, h = this.siege.sight([o.x, o.y, o.z], [d.x, d.y, d.z]); return h && !this.siege.castle.blocks[h.block].fixed ? h : null; }
+  /** The castle part under a click. A near miss counts: open timber is mostly air, and fingers are wide. */
+  under(px: number, py: number): { p: [number, number, number]; block: number } | null { const hit = this.exact(px, py); if (hit) return hit; for (const d of [8, 16, 26]) for (let k = 0; k < 8; k++) { const h = this.exact(px + Math.cos(k * 0.785) * d, py + Math.sin(k * 0.785) * d); if (h) return h; } return null; }
+  private exact(px: number, py: number): { p: [number, number, number]; block: number } | null { if (!this.siege) return null; const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const o = r.ray.origin, d = r.ray.direction, h = this.siege.sight([o.x, o.y, o.z], [d.x, d.y, d.z]); return h && !this.siege.castle.blocks[h.block].fixed ? h : null; }
   /** How far, in screen pixels, a place in the world is from a point on the screen. */
   near(p: [number, number, number], px: number, py: number): number { const v = new THREE.Vector3(...p).project(this.cam); return v.z > 1 ? 1e9 : Math.hypot((v.x + 1) / 2 * this.w - px, (1 - v.y) / 2 * this.h - py); }
   /** The siege is over: clear the aiming marks and circle slowly round what is left. */
-  ruins(): void { this.dropTraces(); this.watching = this.followed = null; this.mark(null); this.kept = null; if (!this.userMoved) this.look('castle'); this.circling = !this.reduce; }
+  ruins(): void { this.dropTraces(); this.watching = this.followed = null; this.mark(null); this.kept = null; if (!this.userMoved) { this.look('castle'); this.wantDist *= 0.84; this.want.y *= 0.7; this.goal!.pitch += 0.13; } this.circling = !this.reduce; }
   private circling = false;
+  /** While stones are falling, lean in toward them. Null lets the picture rest where it is. */
+  action(p: [number, number, number] | null): void { if (!p || this.userMoved || this.mode !== 'castle') return; const s = this.spot('castle'); this.want.set(s.t.x + (p[0] - s.t.x) * 0.6, Math.max(2.5, s.t.y + (p[1] - s.t.y) * 0.3), s.t.z + (p[2] - s.t.z) * 0.6); this.wantDist = s.d * 0.78; }
   /** Ring on the ground where a shot came down. */
   private ring: THREE.Mesh | null = null;
   mark(p: [number, number, number] | null, wall = false): void {
@@ -97,13 +103,13 @@ export class View {
   render(dt: number, simDt: number, alpha: number): void {
     const s = this.siege, st = this.stage; if (!s || !st || this.lost) return; this.frame++; this.pace(dt); this.resize();
     for (const f of s.fx) { this.dust!.emit(f); } s.fx.length = 0;
-    this.masonry!.update(simDt, alpha); this.machine?.update(simDt, alpha); this.dust!.update(simDt, this.gl.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(this.cam.fov * Math.PI / 360))); st.update(simDt, this.cam.position);
-    for (const q of s.shots) { let m = this.shots.get(q); if (!m) { m = ammoMesh(q.ammo.id, q.mass, q.bolt); this.shots.set(q, m); st.scene.add(m); } if (!q.rb.isEnabled()) { m.visible = false; continue; } const t = q.rb.translation(), r = q.rb.rotation(); m.position.set(q.was[0] + (t.x - q.was[0]) * alpha, q.was[1] + (t.y - q.was[1]) * alpha, q.was[2] + (t.z - q.was[2]) * alpha); if (q.done) m.position.set(t.x, t.y, t.z); if (q.bolt && q.hits === 0) m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...q.v).normalize()); else if (!q.bolt) m.quaternion.set(r.x, r.y, r.z, r.w); if (q.practice && q.done) m.visible = false; if (q.ammo.fire && !q.done && this.frame % 2 === 0) this.dust!.emit({ kind: 'burn', x: m.position.x, y: m.position.y - 0.5, z: m.position.z, size: 1 }); }
+    this.masonry!.update(simDt, alpha); this.people?.update(alpha); this.machine?.update(simDt, alpha); this.dust!.update(simDt, this.gl.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(this.cam.fov * Math.PI / 360))); st.update(simDt, this.cam.position);
+    for (const q of s.shots) { let m = this.shots.get(q); if (!m) { m = ammoMesh(q.ammo.id, q.mass, q.bolt); this.shots.set(q, m); st.scene.add(m); } if (!q.rb.isEnabled()) { m.visible = false; continue; } const t = q.rb.translation(), r = q.rb.rotation(); m.position.set(q.was[0] + (t.x - q.was[0]) * alpha, q.was[1] + (t.y - q.was[1]) * alpha, q.was[2] + (t.z - q.was[2]) * alpha); if (q.done) m.position.set(t.x, t.y, t.z); if (q.bolt && q.hits === 0) m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...q.v).normalize()); else if (!q.bolt) m.quaternion.set(r.x, r.y, r.z, r.w); if (q.practice && q.done) m.visible = false; if (!q.hits && !q.done && simDt > 0 && !q.ammo.fire) this.dust!.emit({ kind: 'trail', x: m.position.x, y: m.position.y, z: m.position.z, size: q.bolt ? 0.14 : q.r }); if (q.ammo.fire && !q.done && this.frame % 2 === 0) this.dust!.emit({ kind: 'burn', x: m.position.x, y: m.position.y - 0.5, z: m.position.z, size: 1 }); }
     for (const [q, m] of this.shots) if (!s.shots.includes(q)) { m.removeFromParent(); this.shots.delete(q); }
     // camera
     const k = 1 - Math.exp(-dt * 3.2);
     if (this.linger > 0 && this.mode === 'follow') this.linger -= dt; else if (this.mode === 'follow' && this.followed) {
-      const f = this.followed, m = this.shots.get(f); if (m && f.hits === 0 && !f.done) { const left = Math.hypot(m.position.x, m.position.z); this.want.copy(m.position); this.wantDist = 19; let y = Math.atan2(m.position.z, m.position.x) + 0.16; while (y - this.yaw > Math.PI) y -= 6.2832; while (y - this.yaw < -Math.PI) y += 6.2832; this.yaw += (y - this.yaw) * k * 0.9; this.pitch += (Math.min(1.1, Math.atan2(m.position.y - 4, left) * 0.92 + 0.1) - this.pitch) * k; this.target.lerp(this.want, 1 - Math.exp(-dt * 11)); if (left < 34) { this.look('castle'); this.watching = f; } } else { this.look('castle'); this.watching = f; }
+      const f = this.followed, m = this.shots.get(f); if (m && f.hits === 0 && !f.done) { const left = Math.hypot(m.position.x, m.position.z); this.want.copy(m.position); this.wantDist = 11; let y = Math.atan2(m.position.z, m.position.x) + 0.16; while (y - this.yaw > Math.PI) y -= 6.2832; while (y - this.yaw < -Math.PI) y += 6.2832; this.yaw += (y - this.yaw) * k * 0.9; this.pitch += (Math.min(1.1, Math.atan2(m.position.y - 4, left) * 0.92 + 0.1) - this.pitch) * k; this.target.lerp(this.want, 1 - Math.exp(-dt * 11)); if (left < 34) { this.look('castle'); this.watching = f; } } else { this.look('castle'); this.watching = f; }
     }
     if (this.watching?.landed) { const f = this.watching, p = f.landed!; this.watching = null; if (f.struck < 0) { if (Math.hypot(p[0], p[2]) > 14 && !this.userMoved) this.missed(p); else this.mark(p); } }
     if (this.idleSpin || this.circling && !this.userMoved) { this.yaw += dt * 0.045; if (this.goal) this.goal.yaw += dt * 0.045; }

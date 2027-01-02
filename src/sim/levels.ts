@@ -21,6 +21,10 @@ export interface Level {
   /** For the solver: nearest x worth aiming at, when a wall stands in front of the real target. */
   behind?: number;
 }
+/** Nobody can run away from a castle that stands in water or on a cliff. */
+export const isIsland = (l: Level): boolean => !!l.water || l.id === 'crag';
+const MEN: Record<string, number> = { watch: 10, palisade: 12, props: 10, keep: 12, curtain: 20, crag: 11, bridge: 14, chapel: 9, stilts: 9, twins: 11, gate: 18, buttress: 14, stones: 9, ram: 16, miser: 12, patch: 18, core: 14, crown: 26 };
+export const menOf = (l: Level): number => MEN[l.id] ?? 10;
 
 const base = (c: Castle, x = 24, z = 24): void => { c.box(-x, -1.5, -z, x * 2, 1.5, z * 2, 'earth'); };
 /** Hollow rectangular tower: four walls with keyed corners. */
@@ -66,19 +70,20 @@ export const LEVELS: Level[] = [
       c.wall(-1, 5, -1, 13, 0, 2, 1, { mat: 'rubble' }); c.wall(-1, -13, -1, -5, 0, 2, 1, { mat: 'rubble' }); },
     goals: [{ kind: 'clear', tag: 'tower', amount: 0.5, lost: 0.5, text: 'Bring down the tower' }], engines: ['trebuchet'], ammo: ['granite'], budget: 450, shots: 8, dist: [55, 150], side: 5, start: { engine: 'trebuchet', dist: 146 } /* a little short, so the first miss teaches Distance */, par: { shots: 3, cost: 380 } },
 
-  { id: 'palisade', region: 'barley', name: 'Palisade', ask: 'What is timber afraid of?', hint: 'Stone bounces off springy timber. Try a fire pot, then wait.', sky: 'barley-gold',
-    build: c => { base(c); for (const z of [-3.2, 3.2]) for (const x of [-3.2, 3.2]) for (let y = 0; y < 3; y++) c.box(x - 0.3, y * 2.4, z - 0.3, 0.6, 2.4, 0.6, 'timber');
-      for (const y of [2.4, 5.0]) { for (const z of [-3.2, 3.2]) c.box(-2.9, y - 0.2, z - 0.2, 5.8, 0.4, 0.4, 'timber'); for (const x of [-3.2, 3.2]) c.box(x - 0.2, y - 0.2, -2.9, 0.4, 0.4, 5.8, 'timber'); }
-      c.floor(-3.7, -3.7, 3.7, 3.7, 7.2, 0.4, 'timber', 2.4, 'both'); for (const b of c.blocks.slice(-9)) { const ex = Math.abs(b.c[0]) > 2, ez = Math.abs(b.c[2]) > 2; if (ex) { const X = Math.sign(b.c[0]) * 3.62; for (let q = b.lo[2] + 0.2; q < b.hi[2]; q += 0.41) c.trim(b, 'box', 'wood', X, 8.05, q, 0.09, 1.1, 0.34); } if (ez) { const Z = Math.sign(b.c[2]) * 3.62; for (let q = b.lo[0] + 0.2; q < b.hi[0]; q += 0.41) c.trim(b, 'box', 'wood', q, 8.05, Z, 0.34, 1.1, 0.09); } }
-      for (const z of [-3.4, 3.4]) for (const x of [-3.4, 3.4]) c.box(x - 0.2, 7.6, z - 0.2, 0.4, 2.2, 0.4, 'timber'); c.roof4(0, 0, [[4.3, 9.8], [2.1, 11.5], [0.25, 14]], 'thatch'); c.banner(0, 14, 0);
+  { id: 'palisade', region: 'barley', name: 'Palisade', ask: 'What is timber afraid of?', hint: 'Stone bounces off springy timber. Try a fire pot, then wait. Each tower needs its own.', sky: 'barley-gold',
+    build: c => { base(c); const lookout = (ox: number, oz: number): void => { 
+      for (const z of [-3.2, 3.2]) for (const x of [-3.2, 3.2]) for (let y = 0; y < 3; y++) c.box(ox + x - 0.3, y * 2.4, oz + z - 0.3, 0.6, 2.4, 0.6, 'timber');
+      for (const y of [2.4, 5.0]) { for (const z of [-3.2, 3.2]) c.box(ox - 2.9, y - 0.2, oz + z - 0.2, 5.8, 0.4, 0.4, 'timber'); for (const x of [-3.2, 3.2]) c.box(ox + x - 0.2, y - 0.2, oz - 2.9, 0.4, 0.4, 5.8, 'timber'); }
+      c.floor(ox - 3.7, oz - 3.7, ox + 3.7, oz + 3.7, 7.2, 0.4, 'timber', 2.4, 'both'); for (const b of c.blocks.slice(-9)) { const ex = Math.abs(b.c[0] - ox) > 2, ez = Math.abs(b.c[2] - oz) > 2; if (ex) { const X = ox + Math.sign(b.c[0] - ox) * 3.62; for (let q = b.lo[2] + 0.2; q < b.hi[2]; q += 0.41) c.trim(b, 'box', 'wood', X, 8.05, q, 0.09, 1.1, 0.34); } if (ez) { const Z = oz + Math.sign(b.c[2] - oz) * 3.62; for (let q = b.lo[0] + 0.2; q < b.hi[0]; q += 0.41) c.trim(b, 'box', 'wood', q, 8.05, Z, 0.34, 1.1, 0.09); } }
+      for (const z of [-3.4, 3.4]) for (const x of [-3.4, 3.4]) c.box(ox + x - 0.2, 7.6, oz + z - 0.2, 0.4, 2.2, 0.4, 'timber'); c.roof4(ox, oz, [[4.3, 9.8], [2.1, 11.5], [0.25, 14]], 'thatch'); c.banner(ox, 14, oz); }; lookout(-1, -6.4); lookout(2.4, 6.4);
       for (let i = 0; i < 26; i++) { const b = c.box(-9.3, 0, -13 + i, 0.6, 3.2, 0.96, 'timber'); for (const k of [-0.24, 0.24]) c.trim(b, 'cone', 'wood', -9, 3.55 + ((i * 7) % 5) * 0.04, -12.52 + i + k, 0.52, 0.8, 0.46); } for (const y of [1, 2.4]) c.box(-8.7, y, -13, 0.3, 0.3, 26, 'timber'); },
-    goals: [banner()], engines: ['mangonel', 'trebuchet'], ammo: ['granite', 'fire'], budget: 420, shots: 6, dist: [35, 120], side: 5, start: { engine: 'mangonel', dist: 58 }, par: { shots: 2, cost: 260 } },
+    goals: [banner('Bring down both banners')], engines: ['mangonel', 'trebuchet'], ammo: ['granite', 'fire'], budget: 420, shots: 7, dist: [35, 120], side: 9, start: { engine: 'mangonel', dist: 58 }, par: { shots: 3, cost: 260 }, view: { r: 42, h: 15 } },
 
   { id: 'props', region: 'barley', name: 'The Propped Granary', ask: 'How little can you break and still win?', hint: 'Someone propped it up with old timber. A bolt is cheap and exact.', sky: 'barley-noon',
-    build: c => { base(c); for (const [x, z] of [[-2.4, -2.6], [-2.4, 0], [-2.4, 2.6], [2.4, -2.6], [2.4, 2.6]]) { c.box(x - 0.3, 0, z - 0.3, 0.6, 1.7, 0.6, x < 0 ? 'rotten' : 'timber'); const b = c.box(x - 0.3, 1.7, z - 0.3, 0.6, 1.7, 0.6, x < 0 ? 'rotten' : 'timber'); c.trim(b, 'cyl', 'pale', x, 3.3, z, 1.15, 0.18, 1.15); } for (const x of [-2.4, 2.4]) c.box(x - 0.45, 3.4, -3.4, 0.9, 0.6, 6.8, 'timber'); c.floor(-3, -3.4, 3, 3.4, 4, 0.5, 'timber', 2, 'x');
+    build: c => { base(c); for (const [x, z] of [[-2.4, -2.6], [-2.4, 0], [-2.4, 2.6], [0, -2.6], [0, 2.6], [2.4, -2.6], [2.4, 0], [2.4, 2.6]]) { const m: MatId = x < 0 && z === 0 ? 'rotten' : 'timber'; c.box(x - 0.3, 0, z - 0.3, 0.6, 1.7, 0.6, m); const b = c.box(x - 0.3, 1.7, z - 0.3, 0.6, 1.7, 0.6, m); c.trim(b, 'cyl', 'pale', x, 3.3, z, 1.15, 0.18, 1.15); } for (const x of [-2.4, 0, 2.4]) c.box(x - 0.45, 3.4, -3.4, 0.9, 0.6, 6.8, 'timber'); c.floor(-3, -3.4, 3, 3.4, 4, 0.5, 'timber', 2, 'x');
       tower(c, -0.2, 0, 5.4, 6.4, 4.5, 6, 0.8, { mat: 'stone', each: (b, r) => { if (b.lo[0] < -2.8) { const X = -2.93; c.trim(b, 'box', 'wood', X, b.lo[1] + (r % 3 === 0 ? 0.12 : 0.5), b.lo[2] < -3 ? -3.05 : b.hi[2] > 3 ? 3.05 : b.c[2], 0.1, r % 3 === 0 ? 0.24 : 1, r % 3 === 0 ? b.hi[2] - b.lo[2] : 0.24); } } });
       c.floor(-2.9, -3.2, 2.5, 3.2, 10.5, 0.35, 'timber', 1.8, 'x'); const R = c.gable(-3.4, 3, -3.8, 3.8, 10.85, 3, 'thatch', 3, 0.6); c.trim(R[0], 'box', 'wood', -4, 12.6, 0, 1.8, 0.22, 0.22); c.trim(R[0], 'cyl', 'wood', -4.7, 11.1, 0, 0.05, 2.8, 0.05); c.trim(R[0], 'ball', 'pale', -4.7, 9.5, 0, 0.7, 0.9, 0.7); c.banner(-0.2, 13.85, 0); },
-    goals: [banner()], engines: ['ballista'], ammo: ['granite', 'iron'], budget: 260, shots: 6, dist: [30, 90], side: 5, start: { engine: 'ballista', dist: 55 }, par: { shots: 2, cost: 150 } },
+    goals: [banner()], engines: ['ballista'], ammo: ['granite', 'iron'], budget: 260, shots: 7, dist: [30, 90], side: 5, start: { engine: 'ballista', dist: 55 }, par: { shots: 2, cost: 150 } },
 
   // ---- Whitefell
   { id: 'keep', region: 'fells', name: 'The Round Keep', ask: 'Batter it, or undermine it?', hint: 'Round walls shrug off single hits. Keep striking the same foot and let its own weight do the work.', sky: 'fells-snow',

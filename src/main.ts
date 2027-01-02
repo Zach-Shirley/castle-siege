@@ -1,5 +1,5 @@
 import './ui/style.css';
-import { LEVELS, REGIONS, makeCastle, type Level } from './sim/levels.ts';
+import { LEVELS, REGIONS, makeCastle, menOf, type Level } from './sim/levels.ts';
 import { initPhysics, STEP } from './sim/world.ts';
 import { AMMO, type EngineType } from './sim/engines.ts';
 import { View, type CamMode } from './render/view.ts';
@@ -21,7 +21,7 @@ let game: Game | null = null, hud: Hud | null = null, level: Level = LEVELS[0], 
 const ALL: EngineType[] = ['trebuchet', 'mangonel', 'ballista', 'ram'];
 const phone = (): boolean => matchMedia('(max-width:760px),(max-height:520px)').matches;
 
-function inset(): void { const land = innerHeight <= 520 && innerWidth >= 560; view.inset = builder || war ? (phone() ? { left: 0, right: 0, bottom: builder ? 150 : 0 } : { left: builder ? 264 : 0, right: 0, bottom: builder ? 60 : 0 }) : !hud ? { left: 0, right: 0, bottom: 0 } : hud.done ? (land ? { left: 350, right: 0, bottom: 0 } : phone() ? { left: 0, right: 0, bottom: 300 } : { left: 440, right: 0, bottom: 0 }) : land ? { left: 0, right: 330, bottom: 0, top: 64 } : phone() ? { left: 0, right: 0, bottom: 200 } : { left: 336, right: 0, bottom: 60, top: 50 }; }
+function inset(): void { const land = innerHeight <= 520 && innerWidth >= 560; view.inset = builder || war ? (phone() ? { left: 0, right: 0, bottom: builder ? 150 : 0 } : { left: builder ? 264 : 0, right: 0, bottom: builder ? 60 : 0 }) : !hud ? { left: 0, right: 0, bottom: 0 } : hud.done ? (land ? { left: 350, right: 0, bottom: 0 } : phone() ? { left: 0, right: 0, bottom: 300 } : { left: 440, right: 0, bottom: 0 }) : game && (game.phase === 'fire' || game.phase === 'test') ? { left: 0, right: 0, bottom: phone() ? 20 : 30, top: land ? 30 : 90 } : land ? { left: 0, right: 330, bottom: 0, top: 64 } : phone() ? { left: 0, right: 0, bottom: 200 } : { left: 336, right: 0, bottom: 120, top: 118 }; }
 const host: HudHost = {
   get stress() { return stress; }, get slow() { return slow; },
   toggleStress() { stress = !stress; view.setStress(stress); sound.tap(); hud?.paint(); }, toggleSlow() { slow = !slow; sound.tap(); hud?.paint(); },
@@ -29,7 +29,7 @@ const host: HudHost = {
   pause() { pause(); }, hint() { hud?.tell(level.hint, 9); sound.tap(); },
   fire() { shoot(false); }, test() { shoot(true); }, skip() { skipping = true; },
   moved() { if (game) game.target = null; hud?.settle(); view.machine?.place(game!.siege.place); live(); view.hold = 0; if (view.mode !== 'castle' && view.mode !== 'over') view.look('castle'); },
-  changed() { hud?.settle(); live(); hud?.paint(); if (view.mode !== 'engine' && !view.userMoved) view.look('engine'); }, use(t) { hud?.settle(); game!.use(t); sound.tap(); live(); hud?.paint(); },
+  changed(still = false) { hud?.settle(); live(); hud?.paint(); if (still) return; if (view.mode !== 'engine') view.look('engine'); view.hold = 3; }, use(t) { hud?.settle(); game!.use(t); sound.tap(); live(); hud?.paint(); },
   again() { start(level, sandbox); }, list() { list(sandbox); }, next() { const i = LEVELS.indexOf(level); start(LEVELS[Math.min(LEVELS.length - 1, i + 1)], false); }, hover(t) { live(t); }, tick() { sound.tick(); }, parts() { sound.tick(); if (!save.seen.includes('parts')) { save.seen.push('parts'); store(save); } inset(); },
 };
 /** Paths are remembered by design, so they move with the engine when you do. */
@@ -39,7 +39,7 @@ function live(hover: Trial | null = null): void {
 }
 /** Point at a stone and the engine moves to hit it. An engine that has not been tested takes its free test shot first. */
 function point(x: number, y: number): void {
-  const g = game; if (!g || !hud || paused || g.phase !== 'setup') return; if (onRing(x, y)) { shoot(false); return; } const t = view.under(x, y); if (!t) { hud.tell(`That spot isn't part of the castle. ${touch ? 'Tap' : 'Click'} its stones to aim.`, 3); return; } g.target = t; sound.tap(); if (g.type !== 'ram' && !g.trialNow()) { shoot(true); hud.tell('A free test shot first, then the engine moves to hit that spot.', 6); return; } aimed();
+  const g = game; if (!g || !hud || paused || g.phase !== 'setup') return; if (onRing(x, y)) { shoot(false); return; } const t = view.under(x, y); if (!t) { if (view.mode === 'engine') { view.look('castle'); hud.tell(`Now ${touch ? 'tap' : 'click'} the castle where you want to hit it.`, 3); return; } hud.tell(`That spot isn't part of the castle. ${touch ? 'Tap' : 'Click'} the castle itself to aim.`, 3); return; } g.target = t; sound.tap(); if (view.mode === 'engine') view.look('castle'); if (g.type !== 'ram' && !g.trialNow()) { shoot(true); hud.tell('A free test shot first, then the engine moves to hit that spot.', 6); return; } aimed();
 }
 /** A second click on the spot the engine is aimed at fires, the same as the button and the space bar. */
 function onRing(x: number, y: number): boolean { const g = game; if (!g || g.phase !== 'setup' || performance.now() < ringAt) return false; const p = g.type === 'ram' ? g.target?.p : g.where()?.hit ? g.where()!.p : null; return !!p && view.near(p, x, y) < (touch ? 34 : 24); }
@@ -59,15 +59,15 @@ function attach(g: Game): void {
   g.onTrial = t => { if (t.broke) hud?.tell(`${t.broke} timber${t.broke > 1 ? 's' : ''} broke. Use thicker timber, more bracing or less power.`, 6); else if (t.notes.length) hud?.tell(t.notes[0], 6); else if (g.said && (g.phase === 'test' || g.phase === 'fire')) { if (t.real) hud?.tell(g.said, 20, true); else if (!save.levels.watch && g.tests === 1 && !g.target) hud?.tell('The ring marks where the shot lands. It moves with the engine, so slide Distance until it is where you want it.', 14); } };
   g.onMet = () => { sound.win(); if (view.machine) view.machine.cheer = 9; hud?.taken(); };
   g.onPhase = () => {
-    skipping = false; live(); hud?.paint(); if (g.phase === 'setup' && tested !== g.tests) { tested = g.tests; aimed(); }
-    if (g.phase === 'setup') { if (g.type === 'ram') view.hold = 1.6; else if (!view.restore() && view.mode === 'engine') view.look('castle'); }
-    if (g.phase === 'won') { const n = g.stars.filter(Boolean).length, o = save.levels[level.id]; save.levels[level.id] = { stars: Math.max(n, o?.stars ?? 0), shots: Math.min(g.used, o?.shots ?? 99), cost: Math.min(Math.round(g.spent), o?.cost ?? 9999) }; store(save); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, LEVELS.indexOf(level) >= 0 && LEVELS.indexOf(level) < LEVELS.length - 1); }
+    skipping = false; live(); hud?.paint(); inset(); if (g.phase === 'setup' && tested !== g.tests) { tested = g.tests; aimed(); }
+    if (g.phase === 'setup') { if (!view.restore() && view.mode === 'engine') view.look('castle'); }
+    if (g.phase === 'won') { const n = g.stars.filter(Boolean).length, o = save.levels[level.id], R = g.rout; save.levels[level.id] = { stars: Math.max(n, o?.stars ?? 0), shots: Math.min(g.used, o?.shots ?? 99), cost: Math.min(Math.round(g.spent), o?.cost ?? 9999), men: Math.max(R.men, o?.men ?? 0), far: Math.max(R.far, o?.far ?? 0) }; g.record_ = { men: R.men > (o?.men ?? 0), far: R.far > (o?.far ?? 0) && R.far > 0 }; store(save); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, LEVELS.indexOf(level) >= 0 && LEVELS.indexOf(level) < LEVELS.length - 1); }
     if (g.phase === 'lost') { sound.lose(); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, false); }
   };
 }
 function clear(): void { hud?.el.remove(); hud = null; if (builder) { const s = builder.siege; builder.dispose(); builder = null; if (!war) { view.clear(); s.free(); } } if (war) { view.clear(); war.siege.free(); war = null; warHud = null; } dialog?.remove(); dialog = null; ui.replaceChildren(); paused = false; slow = false; }
 function start(l: Level, free: boolean): void {
-  clear(); level = l; sandbox = free; view.clear(); game?.dispose(); const use: Level = free ? { ...l, engines: ALL, ammo: Object.keys(AMMO), dist: [Math.min(35, l.dist[0]), 170], side: Math.max(14, l.side) } : l; game = new Game(use, makeCastle(l), free, save.last); view.idleSpin = false; view.load(use, game.siege); attach(game); view.setStress(stress); view.setMachine(game.engine, game.ammo); if (l.id !== 'own') mine = null; hud = new Hud(game, host, !free && !save.seen.includes('parts')); ui.append(hud.el); inset(); acc = 0; if (!free) hud.tell(l === LEVELS[0] && !save.levels.watch ? `${touch ? 'Tap' : 'Click'} the tower where you want to hit it.` : l.ask, l === LEVELS[0] ? 12 : 6); view.hold = !free && l === LEVELS[0] && !save.levels.watch ? Infinity : 3.2; /* the first time, stay on the tower the tip asks for */ location.hash = free ? '' : l.id === 'own' ? `castle=${mine!.code}` : l.id;
+  clear(); level = l; sandbox = free; view.clear(); game?.dispose(); const use: Level = free ? { ...l, engines: ALL, ammo: Object.keys(AMMO), dist: [Math.min(35, l.dist[0]), 170], side: Math.max(14, l.side) } : l; game = new Game(use, makeCastle(l), free, save.last); view.idleSpin = false; view.load(use, game.siege); attach(game); view.setStress(stress); view.setMachine(game.engine, game.ammo); if (l.id !== 'own') mine = null; hud = new Hud(game, host, !free && !save.seen.includes('parts')); ui.append(hud.el); inset(); acc = 0; if (!free) hud.tell(l === LEVELS[0] && !save.levels.watch ? `${touch ? 'Tap' : 'Click'} the tower where you want to hit it.` : l.ask, l === LEVELS[0] ? 12 : 6); view.hold = 0; location.hash = free ? '' : l.id === 'own' ? `castle=${mine!.code}` : l.id;
 }
 function backdrop(id: string): void { const l = LEVELS.find(q => q.id === id)!; view.clear(); game?.dispose(); level = l; game = new Game(l, makeCastle(l), false, {}); view.setStress(false); stress = false; view.load(l, game.siege); view.setMachine(game.engine, 'granite'); view.idleSpin = !save.reduce; view.zoom(1.12); inset(); }
 
@@ -79,7 +79,7 @@ function home(first = false): void {
 const go = (f: () => void): void => { sound.start(); sound.tap(); f(); };
 function list(free: boolean): void {
   clear(); inset(); sandbox = free; const got = LEVELS.reduce((s, l) => s + (save.levels[l.id]?.stars ?? 0), 0), nxt = LEVELS.findIndex((l, i) => !save.levels[l.id] && unlocked(i));
-  ui.append(h('main', { class: 'screen list' }, h('div', { class: 'head' }, h('button', { class: 'ico', 'aria-label': 'Back', html: ICON.back, onclick: () => go(() => home()) }), h('h2', {}, free ? 'Sandbox' : 'Castles'), h('span', { class: 'small num' }, free ? 'Any engine, no budget, endless shots' : `${got} of ${LEVELS.length * 3} stars`)), ...REGIONS.map(R => h('section', { class: 'land' }, h('div', { class: 'land-head' }, h('h3', {}, R.name), h('span', { class: 'small' }, R.about), free ? '' : h('span', { class: 'small num' }, `${LEVELS.filter(l => l.region === R.id && save.levels[l.id]).length} of ${LEVELS.filter(l => l.region === R.id).length} taken`)), h('div', { class: 'grid' }, ...LEVELS.filter(l => l.region === R.id).map(l => { const i = LEVELS.indexOf(l), open = free || unlocked(i), r = save.levels[l.id]; return h('button', { class: 'card' + (!free && i === nxt ? ' next' : ''), disabled: !open, onclick: () => go(() => start(l, free)) }, h('span', { class: 'pic', style: `background-image:url(thumbs/${l.id}.jpg)` }), h('span', { class: 'no num' }, open ? `Castle ${i + 1}` : 'Take more castles to open'), h('h3', {}, l.name), h('span', { class: 'q' }, l.ask), free ? '' : stars(r?.stars ?? 0)); }))))));
+  ui.append(h('main', { class: 'screen list' }, h('div', { class: 'head' }, h('button', { class: 'ico', 'aria-label': 'Back', html: ICON.back, onclick: () => go(() => home()) }), h('h2', {}, free ? 'Sandbox' : 'Castles'), h('span', { class: 'small num' }, free ? 'Any engine, no budget, endless shots' : `${got} of ${LEVELS.length * 3} stars`)), ...REGIONS.map(R => h('section', { class: 'land' }, h('div', { class: 'land-head' }, h('h3', {}, R.name), h('span', { class: 'small' }, R.about), free ? '' : h('span', { class: 'small num' }, `${LEVELS.filter(l => l.region === R.id && save.levels[l.id]).length} of ${LEVELS.filter(l => l.region === R.id).length} taken`)), h('div', { class: 'grid' }, ...LEVELS.filter(l => l.region === R.id).map(l => { const i = LEVELS.indexOf(l), open = free || unlocked(i), r = save.levels[l.id]; return h('button', { class: 'card' + (!free && i === nxt ? ' next' : ''), disabled: !open, onclick: () => go(() => start(l, free)) }, h('span', { class: 'pic', style: `background-image:url(thumbs/${l.id}.jpg)` }), h('span', { class: 'no num' }, open ? `Castle ${i + 1}` : 'Take more castles to open'), h('h3', {}, l.name), h('span', { class: 'q' }, l.ask), free ? '' : h('div', { class: 'foot' }, stars(r?.stars ?? 0), r ? h('span', { class: 'small num' }, `${r.men ?? 0} of ${menOf(l)} defenders`) : null)); }))))));
 }
 /** Your own castles. */
 function yard(): void {
@@ -112,11 +112,14 @@ function settings(): void {
 function tick(): void {
   const g = war ?? game!, s = g.siege, n0 = s.fx.length; view.snapshot(); g.step(); const far = view.cam.position.length(), rate = slow || autoSlow > 0 ? 0.6 : 1;
   for (let i = n0; i < s.fx.length; i++) { const f = s.fx[i], d = Math.hypot(f.x - view.cam.position.x, f.y - view.cam.position.y, f.z - view.cam.position.z); sound.fx(f, Math.min(d, far + 30), rate); if (f.kind === 'hit') { view.bump(Math.min(0.75, f.size * 0.28)); if (save.slowHits && g.phase === 'fire' && f.size > 0.9 && !skipping && g.lastShot && g.lastShot.hits <= 1) autoSlow = 0.9; } if (f.kind === 'land') view.bump(Math.min(0.2, f.size * 0.05)); }
+  if (g.phase !== 'fire') { flung = false; return; } const G = s.garrison?.flung; if (G && G.n >= 3 && !flung) { flung = true; if (save.slowHits && !skipping) autoSlow = Math.max(autoSlow, 1.2); }
+  if (g.lastShot?.hits || game?.type === 'ram') { const T = s.trouble(); view.action(T && G?.n ? [(T[0] + G.p[0]) / 2, (T[1] + G.p[1]) / 2, (T[2] + G.p[2]) / 2] : T ?? (G?.n ? G.p : null)); }
 }
+let flung = false;
 function loop(now: number): void {
   requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const raw = now - last; if (raw < 1000 / 75) return; last = now; const dt = Math.min(0.1, raw / 1000); if (!game && !builder && !war || view.lost) { lostNote(); return; }
   if (builder) { view.render(dt, paused ? 0 : dt, 1); return; }
-  if (hud && game && !paused && view.hold > 0 && game.phase === 'setup') { view.hold -= dt; if (view.hold <= 0 && !view.userMoved) view.look('engine'); }
+  if (hud && game && !paused && view.hold > 0 && game.phase === 'setup') { view.hold -= dt; if (view.hold <= 0 && view.mode === 'engine' && !view.userMoved) view.look('castle'); } /* show the changed engine for a moment, then the castle again */
   autoSlow = Math.max(0, autoSlow - dt); let rate = paused ? 0 : slow ? 0.25 : autoSlow > 0 ? 0.3 : 1, simDt = dt * rate;
   if (skipping && !paused && game) { const t0 = performance.now(); while (skipping && performance.now() - t0 < 22 && (game.phase === 'test' || game.phase === 'fire')) { tick(); game.siege.fx.length = Math.min(game.siege.fx.length, 60); } acc = 0; simDt = dt; }
   else { acc += simDt; let n = 0; const t0 = performance.now(); while (acc >= STEP && n < 5) { tick(); acc -= STEP; n++; if (performance.now() - t0 > 24) { acc = Math.min(acc, STEP); break; } } if (acc > STEP) acc = STEP; }

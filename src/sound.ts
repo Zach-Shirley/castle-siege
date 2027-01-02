@@ -22,13 +22,15 @@ export class Sound {
   win(): void { for (let i = 0; i < 3; i++) { this.burst(0.5, 300, 80, 0.5, 74, 'lowpass', 0.7, i * 0.24); } for (let i = 0; i < 12; i++) this.burst(0.1, 1500 + Math.random() * 900, 800, 0.09, 0, 'bandpass', 2, 0.7 + Math.random() * 1.1); }
   lose(): void { this.burst(0.4, 220, 50, 1, 52); }
   fx(f: Fx, far: number, rate: number): void {
-    if (!this.ac) return; const k = Math.min(1, 45 / Math.max(20, far)), now = performance.now(), last = this.heard.get(f.kind) ?? 0, gap = { hit: 40, land: 55, shatter: 60, crack: 90, dust: 1e9, burn: 1e9, release: 100, snap: 30, splash: 100 }[f.kind]; if (f.kind === 'burn') { this.burn = 1; return; } if (f.kind === 'land' || f.kind === 'shatter') this.roar = Math.min(1, this.roar + f.size * 0.05); if (now - last < gap) return; this.heard.set(f.kind, now); const p = rate;
+    if (!this.ac) return; const k = Math.min(1, 45 / Math.max(20, far)), now = performance.now(), last = this.heard.get(f.kind) ?? 0, gap = { hit: 40, land: 55, shatter: 60, crack: 90, dust: 1e9, burn: 1e9, release: 100, snap: 30, splash: 100, knock: 70, thump: 60, trail: 1e9 }[f.kind]; if (f.kind === 'burn') { this.burn = 1; return; } if (f.kind === 'land' || f.kind === 'shatter') this.roar = Math.min(1, this.roar + f.size * 0.05); if (now - last < gap) return; this.heard.set(f.kind, now); const p = rate;
     if (f.kind === 'hit') this.burst(Math.min(0.95, 0.4 + f.size * 0.24) * k, 2600 * p, 120 * p, 0.55 / p, 84 * p);
     else if (f.kind === 'land') this.burst(Math.min(0.6, 0.12 + f.size * 0.17) * k, 900 * p, 90 * p, 0.42 / p, f.size > 0.8 ? 62 * p : 0);
     else if (f.kind === 'shatter') this.burst(0.34 * k, 3200 * p, 500 * p, 0.35 / p, 0);
     else if (f.kind === 'crack') this.burst(0.2 * k, 1700 * p, 500 * p, 0.09 / p, 0, 'bandpass', 2);
     else if (f.kind === 'snap') { this.burst(0.7 * k, 3400, 600, 0.13, 150, 'bandpass', 1.2); this.burst(0.3 * k, 1500, 300, 0.3, 0, 'bandpass', 2, 0.05); }
     else if (f.kind === 'release') this.burst(0.3 * k, 1400, 380, 0.5, 0, 'bandpass', 1.4);
+    else if (f.kind === 'knock') { this.burst(0.16 * k, 2900 * p, 1500 * p, 0.12 / p, 0, 'bandpass', 5); this.burst(0.3 * k, 600 * p, 160 * p, 0.14 / p, 110 * p); }
+    else if (f.kind === 'thump') { this.burst((0.14 + f.size * 0.22) * k, 420 * p, 90 * p, 0.16 / p, 92 * p); this.burst(0.07 * k, 3400 * p, 2100 * p, 0.09 / p, 0, 'bandpass', 7, 0.02); }
     else if (f.kind === 'splash') this.burst(0.4 * k, 1800, 500, 0.7, 0, 'bandpass', 0.8);
   }
   update(dt: number, moving: number, wind: number): void { if (!this.ac) return; const t = this.ac.currentTime; this.roar = Math.max(0, this.roar - dt * 0.9); this.burn = Math.max(0, this.burn - dt * 2); this.rumble.gain.setTargetAtTime(Math.min(0.95, this.roar * 0.8 + Math.min(1, moving / 60) * 0.45), t, 0.12); this.fire.gain.setTargetAtTime(this.burn * 0.045 * (0.6 + Math.random() * 0.8), t, 0.05); this.wind.gain.setTargetAtTime(wind, t, 1); }

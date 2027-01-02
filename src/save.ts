@@ -1,6 +1,7 @@
 // Progress and settings, kept in this browser only.
 import type { EngineType, Params } from './sim/engines.ts';
-export interface Record_ { stars: number; shots: number; cost: number }
+/** men and far came later, so older saves do not have them. */
+export interface Record_ { stars: number; shots: number; cost: number; men?: number; far?: number }
 export interface Design { type: EngineType; params: Params; ammo: string }
 export interface MyCastle { name: string; code: string; best: number }
 export interface Save { v: 1; levels: Record<string, Record_>; mute: boolean; volume: number; reduce: boolean; slowHits: boolean; low: boolean | null; last: Partial<Record<EngineType, Params>>; castles: MyCastle[]; seen: string[] }

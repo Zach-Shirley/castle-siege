@@ -33,6 +33,8 @@ export class Dust {
     else if (f.kind === 'snap') { for (let i = 0; i < 12; i++) this.chip(f.x, f.y, f.z, this.r() * 9, 1 + Math.random() * 6, this.r() * 9, 0.04 + Math.random() * 0.07, 0xb58d58); for (let i = 0; i < 5; i++) this.puff(0, f.x, f.y, f.z, this.r() * 3, Math.random() * 2, this.r() * 3, 0.5, 1, 1, 0xa88a60, 0.35); }
     else if (f.kind === 'release') { for (let i = 0; i < 4; i++) this.puff(0, f.x + this.r(), f.y + this.r(), f.z + this.r(), this.r() * 2, 0.5, this.r() * 2, 0.5, 1, 1, dust, 0.12); }
     else if (f.kind === 'burn') { for (let i = 0; i < 2; i++) this.puff(1, f.x + this.r() * 0.7, f.y + this.r() * 0.9, f.z + this.r() * 0.7, this.r() * 0.5, 1.2 + Math.random() * 1.6, this.r() * 0.5, 0.8 + Math.random() * 0.6, 0.2, 0.55 + Math.random() * 0.4, Math.random() < 0.4 ? 0xffb040 : 0xff6418, 0.75); if (Math.random() < 0.5) this.puff(0, f.x, f.y + 0.9, f.z, this.r() * 0.6, 1.9, this.r() * 0.6, 0.9, 1.5, 3.2, 0x3a3532, 0.34); }
+    else if (f.kind === 'trail') this.puff(0, f.x + this.r() * S, f.y + this.r() * S, f.z + this.r() * S, 0, 0, 0, S * 1.5, 0.5, 0.75, 0xe8ddcb, 0.2);
+    else if (f.kind === 'thump') for (let i = 0; i < 5 * k; i++) { const a = Math.random() * 6.28; this.puff(0, f.x, Math.max(0.15, f.y - 0.2), f.z, Math.cos(a) * 1.6, 0.5 + Math.random() * 0.6, Math.sin(a) * 1.6, 0.5 + S * 0.4, 1.3, 1.2 + Math.random(), dust, 0.34); }
     else if (f.kind === 'splash') for (let i = 0; i < 14; i++) this.puff(0, f.x, 0, f.z, this.r() * 4, 3 + Math.random() * 6, this.r() * 4, 0.6, 1.4, 1.1, 0xcfdde2, 0.5);
   }
   update(dt: number, h: number): void {

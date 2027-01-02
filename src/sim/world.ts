@@ -4,11 +4,12 @@ import { MATS, type Block, type Castle, type V3 } from './castle.ts';
 import { Stress } from './stress.ts';
 import { AMMO, dragFactor, radiusOf, type Ammo, type Engine } from './engines.ts';
 import { TRUSS_DT } from './truss.ts';
+import { Garrison } from './garrison.ts';
 
 export const STEP = 1 / 60;
 export const initPhysics = (): Promise<void> => RAPIER.init();
 
-export type Fx = { kind: 'dust' | 'hit' | 'crack' | 'land' | 'release' | 'snap' | 'burn' | 'splash' | 'shatter'; x: number; y: number; z: number; size: number; dir?: V3; color?: number };
+export type Fx = { kind: 'dust' | 'hit' | 'crack' | 'land' | 'release' | 'snap' | 'burn' | 'splash' | 'shatter' | 'knock' | 'thump' | 'trail'; x: number; y: number; z: number; size: number; dir?: V3; color?: number };
 interface Body { rb: RAPIER.RigidBody; blocks: number[]; v: V3; w: V3; quiet: number; was: { t: V3; q: [number, number, number, number] } | null }
 export interface Shot { rb: RAPIER.RigidBody; mass: number; r: number; ammo: Ammo; bolt: boolean; k: number; v: V3; age: number; hits: number; path: number[]; done: boolean; practice: boolean; was: V3; /** First contact of any kind, and the first castle block touched. */ landed: V3 | null; struck: number; bounced: boolean }
 export interface Place { x: number; y: number; z: number; yaw: number }
@@ -29,6 +30,13 @@ export class Siege {
   /** Keep the previous step's positions so drawing can blend between steps. */
   smooth = false;
   peak = 0; startPos: V3[];
+  /** The people on the walls, if any. They feel the stones; the stones never feel them. */
+  garrison: Garrison | null = null;
+  man(count: number, seed: number, island: boolean): void { this.garrison = new Garrison(this, count, seed, island); }
+  blockAt(handle: number): number | undefined { return this.byHandle.get(handle); }
+  speedOf(id: number): V3 { return this.velAt(id); }
+  /** Middle of everything that is falling right now. */
+  trouble(): V3 | null { let x = 0, y = 0, z = 0, m = 0; for (const B of this.bodies) if (B && Math.hypot(...B.v) > 1.2) { const t = B.rb.translation(), w = B.blocks.length; x += t.x * w; y += t.y * w; z += t.z * w; m += w; } return m ? [x / m, y / m, z / m] : null; }
 
   constructor(castle: Castle) {
     this.castle = castle; this.stress = new Stress(castle); this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = STEP; this.world.numSolverIterations = 4;
@@ -238,6 +246,7 @@ export class Siege {
     this.peak = Math.max(this.peak, awake);
     this.world.step(this.events); this.shocks(); this.impacts(); this.stepFire(); this.judge();
     if (this.settles > 0 && this.time - this.lastMove > 0.7) { if (this.live && (this.reseat() || this.slump())) this.settles--; else this.settles = 0; }
+    this.garrison?.step();
   }
 
   /** Loose stones that have shifted but still balance in a tall stack do not stay up: the lower ones creep outward and the stack slumps. */
