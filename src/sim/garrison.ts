@@ -28,14 +28,14 @@ export class Garrison {
   men: Man[] = []; private s: Siege; private seed = 11; private ball = new RAPIER.Ball(0.3); private body = new RAPIER.Capsule(0.42 * H, 0.3); private none = { x: 0, y: 0, z: 0, w: 1 };
   /** Furthest anybody has been thrown, and by whom it was done, in metres. */
   far = 0; private busy = 0; private island: boolean; private over = false; private alarm = 0; private clock = 0; private lastFallen = 0;
-  constructor(s: Siege, count: number, seed = 11, island = false) { this.s = s; this.seed = seed; this.island = island; this.muster(count); }
+  constructor(s: Siege, count: number, seed = 11, island = false, guns: V3[] = []) { this.s = s; this.seed = seed; this.island = island; this.muster(count, guns); }
   private rnd(): number { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
   /** Beaten: knocked out, or gone. */
   get beaten(): number { return this.men.filter(m => !m.spared && (m.mood === 'down' || m.mood === 'gone' || m.mood === 'run' && m.go > 0.8 || m.mood === 'fall' && m.hurt > 7)).length; }
 
   /** Find flat places with headroom and spread the men over them, the high and visible ones first. */
-  private muster(count: number): void {
-    const s = this.s, W = s.world, spots: { p: V3; on: number; v: number }[] = [], own = (c: RAPIER.Collider): boolean => s.blockAt(c.handle) !== undefined;
+  private muster(count: number, guns: V3[]): void {
+    const s = this.s, W = s.world, spots: { p: V3; on: number; v: number; gun: number }[] = [], hands = guns.map(() => 0), own = (c: RAPIER.Collider): boolean => s.blockAt(c.handle) !== undefined;
     const open = (x: number, y: number, z: number): boolean => !W.castRay(new RAPIER.Ray({ x, y: y + 2, z }, { x: 0, y: 1, z: 0 }), 40, true, undefined, undefined, undefined, undefined, own);
     for (const b of s.castle.blocks) {
       if (b.mat === 'gold' || b.mat === 'thatch' || b.mat === 'shingle' || b.mat === 'slate') continue; const top = b.verts.filter(v => v[1] > b.hi[1] - 0.02); if (top.length < 4) continue; const wide = b.hi[0] - b.lo[0], deep = b.hi[2] - b.lo[2]; if (!b.fixed && Math.min(wide, deep) < 0.62) continue;
@@ -44,13 +44,14 @@ export class Garrison {
         const x = b.lo[0] + wide * (i + 0.5) / nx, z = b.lo[2] + deep * (k + 0.5) / nz, y = b.hi[1]; if (b.box && Math.abs(b.box.yaw) > 0.01 && !inside(top, x, z)) continue;
         if (b.fixed && (Math.abs(x) > 13 || Math.abs(z) > 15)) continue;
         if (W.castShape({ x, y: y + 0.42, z }, this.none, { x: 0, y: 1, z: 0 }, this.ball, 0, 2.13 - 0.72, true, undefined, undefined, undefined, undefined, own)) continue;
-        spots.push({ p: [x, y, z], on: b.fixed ? -1 : b.id, v: this.rnd() * 3 + (open(x, y, z) ? 1.5 : -2) + (b.fixed ? -2.5 : 2 + Math.min(4, y * 0.35)) - x * 0.06 });
+        let crew = 0, gun = -1; for (const [n, g] of guns.entries()) if (Math.abs(y - g[1]) < 1) { const dx = Math.abs(x - g[0]), dz = Math.abs(z - g[2]); if (dx < 2.1 && dz < 0.95) crew = -1; else if (dx < 2.9 && dz < 2.9) { crew = 6; gun = n; } } if (crew < 0) continue; /* nobody stands in the frame, two or three stand beside it */
+        spots.push({ p: [x, y, z], on: b.fixed ? -1 : b.id, v: this.rnd() * 3 + (open(x, y, z) ? 1.5 : -2) + (b.fixed ? -2.5 : 2 + Math.min(4, y * 0.35)) - x * 0.06 + crew, gun });
       }
     }
     let ground = Math.round(count * 0.3), low = 0;
     while (this.men.length < count && spots.length) {
-      let best = -1, bv = -1e9; for (let i = 0; i < spots.length; i++) { const q = spots[i]; if (q.on < 0 ? low >= ground : this.men.length - low >= count - ground && low < ground && spots.some(k => k.on < 0)) continue; let near = 99; for (const m of this.men) near = Math.min(near, Math.hypot(m.at[0] - q.p[0], (m.at[1] - q.p[1]) * 0.6, m.at[2] - q.p[2])); if (near < (q.on < 0 ? 1.7 : 1.15)) continue; const v = q.v + Math.min(near, 6) * 0.75; if (v > bv) { bv = v; best = i; } }
-      if (best < 0) { if (ground >= count) break; ground = count; continue; } /* the walls are full, so the rest stand below */ const q = spots.splice(best, 1)[0]; if (q.on < 0) low++; const b = q.on < 0 ? null : s.castle.blocks[q.on], id = this.men.length;
+      let best = -1, bv = -1e9; for (let i = 0; i < spots.length; i++) { const q = spots[i]; if (q.gun >= 0 && hands[q.gun] > 2) continue; if (q.on < 0 ? low >= ground : this.men.length - low >= count - ground && low < ground && spots.some(k => k.on < 0)) continue; let near = 99; for (const m of this.men) near = Math.min(near, Math.hypot(m.at[0] - q.p[0], (m.at[1] - q.p[1]) * 0.6, m.at[2] - q.p[2])); if (near < (q.on < 0 ? 1.7 : 1.15)) continue; const v = q.v + Math.min(near, 6) * 0.75; if (v > bv) { bv = v; best = i; } }
+      if (best < 0) { if (ground >= count) break; ground = count; continue; } /* the walls are full, so the rest stand below */ const q = spots.splice(best, 1)[0]; if (q.gun >= 0) hands[q.gun]++; if (q.on < 0) low++; const b = q.on < 0 ? null : s.castle.blocks[q.on], id = this.men.length;
       const m: Man = { id, kind: q.on >= 0 && id % 3 !== 2 ? 'bow' : 'spear', mood: 'guard', t: this.rnd() * 9, at: q.p, face: Math.PI + (this.rnd() - 0.5) * 1.3, phase: this.rnd() * 20, on: q.on, off: b ? [q.p[0] - b.c[0], q.p[1] - b.c[1], q.p[2] - b.c[2]] : [0, 0, 0], j: new Float32Array(N * 3), was: new Float32Array(N * 3), old: new Float32Array(N * 3), hurt: 0, still: 0, from: q.p, far: 0, loose: false, go: 0, shock: 0, hot: 0, spared: false };
       this.stand(m); m.was.set(m.j); this.men.push(m);
     }

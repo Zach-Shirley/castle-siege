@@ -11,6 +11,8 @@ import { Masonry } from './masonry.ts';
 import { Machine, ammoMesh } from './machine.ts';
 import { Dust } from './dust.ts';
 import { People } from './people.ts';
+import { GUN } from '../sim/battery.ts';
+import type { Answer } from '../game.ts';
 
 export type CamMode = 'engine' | 'castle' | 'follow' | 'over';
 export interface Trace { id: number; pts: number[]; color: number; line: Line2 }
@@ -42,7 +44,22 @@ export class View {
   private crowd(): void { this.people?.dispose(); this.people = null; if (this.siege?.garrison?.men.length && this.stage) { this.people = new People(this.siege.garrison, this.level!.region); this.stage.scene.add(this.people.group); } }
   /** Replace the castle but keep the land and the camera. */
   swap(siege: Siege): void { this.masonry?.group.removeFromParent(); this.masonry?.dispose(); this.siege = siege; siege.smooth = true; this.masonry = new Masonry(siege, this.stage!.region, this.stage!.mood.lit ?? 1); this.stage!.scene.add(this.masonry.group); if (this.stressOn) this.masonry.setStress(true); }
-  clear(): void { this.dropTraces(); this.mark(null); this.watching = this.followed = null; for (const m of this.shots.values()) m.removeFromParent(); this.shots.clear(); this.machine?.dispose(); this.masonry?.dispose(); this.people?.dispose(); this.people = null; this.dust?.dispose(); this.stage?.dispose(); this.machine = null; this.stage = null; this.masonry = null; }
+  /** The castle's own catapults, the stone on its way back, and the line on the ground that marks how far they reach. */
+  private guns: { m: Machine; e: Engine }[] = []; answer: Answer | null = null; private stone: THREE.Object3D | null = null; private line: THREE.Group | null = null; private lineFar = 0;
+  private battery(simDt: number, alpha: number): void {
+    const B = this.siege?.battery, st = this.stage; if (!st) return;
+    if (B) for (const g of B.guns) { let v = this.guns[g.id]; if (v && (v.e !== g.engine || !g.alive)) { v.m.group.removeFromParent(); v.m.dispose(); delete this.guns[g.id]; v = undefined!; } if (!g.alive) continue; if (!v) { v = this.guns[g.id] = { m: new Machine(g.engine, 'granite', true), e: g.engine }; v.m.group.scale.setScalar(GUN.scale); v.m.group.position.set(...g.p); v.m.group.rotation.y = Math.PI; st.scene.add(v.m.group); } v.m.unloaded = !g.loaded && !g.engine.fired; v.m.snapshotNow(); v.m.update(simDt, 1); }
+    const far = B ? Math.max(0, ...B.left.map(g => g.reach)) : 0; if (far !== this.lineFar) { this.lineFar = far; if (this.line) { this.line.traverse(o => { (o as THREE.Mesh).geometry?.dispose?.(); ((o as THREE.Mesh).material as THREE.Material | undefined)?.dispose?.(); }); this.line.removeFromParent(); this.line = null; } if (far && far < Math.max(...[this.level!.dist[1]])) this.line = this.fence(far, st.scene); }
+    const a = this.answer; if (a && a.fly > a.T - 1 && this.machine && !this.machine.scare) this.machine.scare = 0.001; if (a && a.fly >= 0) { if (!this.stone) { this.stone = ammoMesh('granite', 90, false); st.scene.add(this.stone); } const S = this.stone; S.position.set(a.was[0] + (a.p[0] - a.was[0]) * alpha, a.was[1] + (a.p[1] - a.was[1]) * alpha, a.was[2] + (a.p[2] - a.was[2]) * alpha); if (a.landed < 0) { S.rotation.z += simDt * 5; if (simDt > 0) this.dust!.emit({ kind: 'trail', x: S.position.x, y: S.position.y, z: S.position.z, size: 0.5 }); } } else if (this.stone) { this.stone.removeFromParent(); this.stone = null; }
+  }
+  /** Red pennants across the field, just past the last place their stones come down. */
+  private fence(far: number, scene: THREE.Scene): THREE.Group {
+    const g = new THREE.Group(), n = 19, pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x6d4f33, roughness: 1 }), n), f = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.5, -0.38), new THREE.Vector2(0, -0.76)]), flag = new THREE.InstancedMesh(new THREE.ShapeGeometry(f), new THREE.MeshStandardMaterial({ color: 0xc22b3c, roughness: 0.9, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
+    for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * 4.6, x = -far - 0.5; M.makeTranslation(x, 1.3, z); pole.setMatrixAt(i, M); M.compose(new THREE.Vector3(x, 2.55, z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.9 + ((i * 7) % 5) * 0.09), new THREE.Vector3(1, 1, 1)); flag.setMatrixAt(i, M); } pole.castShadow = flag.castShadow = true; pole.frustumCulled = flag.frustumCulled = false; g.add(pole, flag); scene.add(g); return g;
+  }
+  /** Where a place in the world sits on the screen, or null when it is behind the camera. */
+  screen(p: [number, number, number]): [number, number] | null { const v = new THREE.Vector3(...p).project(this.cam); return v.z > 1 ? null : [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
+  clear(): void { for (const v of this.guns) v?.m.dispose(); this.guns = []; this.answer = null; this.stone = null; this.line = null; this.lineFar = 0; this.dropTraces(); this.mark(null); this.watching = this.followed = null; for (const m of this.shots.values()) m.removeFromParent(); this.shots.clear(); this.machine?.dispose(); this.masonry?.dispose(); this.people?.dispose(); this.people = null; this.dust?.dispose(); this.stage?.dispose(); this.machine = null; this.stage = null; this.masonry = null; }
   engineNow: Engine | null = null; ammoNow = 'granite';
   setMachine(e: Engine | null, ammo = 'granite'): void { if (this.machine) { this.machine.group.removeFromParent(); this.machine.dispose(); this.machine = null; } this.engineNow = e; this.ammoNow = ammo; if (!e || !this.stage || !this.siege) return; this.machine = new Machine(e, ammo); this.machine.place(this.siege.place); this.machine.stress = this.stressOn; this.stage.scene.add(this.machine.group); }
   setStress(on: boolean): void { this.stressOn = on; this.masonry?.setStress(on); if (this.machine) this.machine.stress = on; }
@@ -103,7 +120,7 @@ export class View {
   render(dt: number, simDt: number, alpha: number): void {
     const s = this.siege, st = this.stage; if (!s || !st || this.lost) return; this.frame++; this.pace(dt); this.resize();
     for (const f of s.fx) { this.dust!.emit(f); } s.fx.length = 0;
-    this.masonry!.update(simDt, alpha); this.people?.update(alpha); this.machine?.update(simDt, alpha); this.dust!.update(simDt, this.gl.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(this.cam.fov * Math.PI / 360))); st.update(simDt, this.cam.position);
+    this.masonry!.update(simDt, alpha); this.people?.update(alpha); this.battery(simDt, alpha); this.machine?.update(simDt, alpha); this.dust!.update(simDt, this.gl.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(this.cam.fov * Math.PI / 360))); st.update(simDt, this.cam.position);
     for (const q of s.shots) { let m = this.shots.get(q); if (!m) { m = ammoMesh(q.ammo.id, q.mass, q.bolt); this.shots.set(q, m); st.scene.add(m); } if (!q.rb.isEnabled()) { m.visible = false; continue; } const t = q.rb.translation(), r = q.rb.rotation(); m.position.set(q.was[0] + (t.x - q.was[0]) * alpha, q.was[1] + (t.y - q.was[1]) * alpha, q.was[2] + (t.z - q.was[2]) * alpha); if (q.done) m.position.set(t.x, t.y, t.z); if (q.bolt && q.hits === 0) m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...q.v).normalize()); else if (!q.bolt) m.quaternion.set(r.x, r.y, r.z, r.w); if (q.practice && q.done) m.visible = false; if (!q.hits && !q.done && simDt > 0 && !q.ammo.fire) this.dust!.emit({ kind: 'trail', x: m.position.x, y: m.position.y, z: m.position.z, size: q.bolt ? 0.14 : q.r }); if (q.ammo.fire && !q.done && this.frame % 2 === 0) this.dust!.emit({ kind: 'burn', x: m.position.x, y: m.position.y - 0.5, z: m.position.z, size: 1 }); }
     for (const [q, m] of this.shots) if (!s.shots.includes(q)) { m.removeFromParent(); this.shots.delete(q); }
     // camera

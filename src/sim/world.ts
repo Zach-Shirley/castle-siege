@@ -5,11 +5,12 @@ import { Stress } from './stress.ts';
 import { AMMO, dragFactor, radiusOf, type Ammo, type Engine } from './engines.ts';
 import { TRUSS_DT } from './truss.ts';
 import { Garrison } from './garrison.ts';
+import { Battery, type GunSpec } from './battery.ts';
 
 export const STEP = 1 / 60;
 export const initPhysics = (): Promise<void> => RAPIER.init();
 
-export type Fx = { kind: 'dust' | 'hit' | 'crack' | 'land' | 'release' | 'snap' | 'burn' | 'splash' | 'shatter' | 'knock' | 'thump' | 'trail'; x: number; y: number; z: number; size: number; dir?: V3; color?: number };
+export type Fx = { kind: 'dust' | 'hit' | 'crack' | 'land' | 'release' | 'snap' | 'burn' | 'splash' | 'shatter' | 'knock' | 'thump' | 'trail' | 'wreck'; x: number; y: number; z: number; size: number; dir?: V3; color?: number };
 interface Body { rb: RAPIER.RigidBody; blocks: number[]; v: V3; w: V3; quiet: number; was: { t: V3; q: [number, number, number, number] } | null }
 export interface Shot { rb: RAPIER.RigidBody; mass: number; r: number; ammo: Ammo; bolt: boolean; k: number; v: V3; age: number; hits: number; path: number[]; done: boolean; practice: boolean; was: V3; /** First contact of any kind, and the first castle block touched. */ landed: V3 | null; struck: number; bounced: boolean }
 export interface Place { x: number; y: number; z: number; yaw: number }
@@ -32,7 +33,10 @@ export class Siege {
   peak = 0; startPos: V3[];
   /** The people on the walls, if any. They feel the stones; the stones never feel them. */
   garrison: Garrison | null = null;
-  man(count: number, seed: number, island: boolean): void { this.garrison = new Garrison(this, count, seed, island); }
+  man(count: number, seed: number, island: boolean, guns: GunSpec[] = []): void { this.garrison = new Garrison(this, count, seed, island, guns.map(g => g.at)); if (guns.length) this.battery = new Battery(this, guns); }
+  /** Catapults without the defenders, for the solver. */ arm(guns: GunSpec[]): void { this.battery = new Battery(this, guns); }
+  /** The castle's own catapults, if it has any. */
+  battery: Battery | null = null;
   blockAt(handle: number): number | undefined { return this.byHandle.get(handle); }
   speedOf(id: number): V3 { return this.velAt(id); }
   /** Middle of everything that is falling right now. */
@@ -246,7 +250,7 @@ export class Siege {
     this.peak = Math.max(this.peak, awake);
     this.world.step(this.events); this.shocks(); this.impacts(); this.stepFire(); this.judge();
     if (this.settles > 0 && this.time - this.lastMove > 0.7) { if (this.live && (this.reseat() || this.slump())) this.settles--; else this.settles = 0; }
-    this.garrison?.step();
+    this.garrison?.step(); this.battery?.step();
   }
 
   /** Loose stones that have shifted but still balance in a tall stack do not stay up: the lower ones creep outward and the stack slumps. */

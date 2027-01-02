@@ -20,7 +20,7 @@ export interface Engine {
   type: EngineType; params: Params; truss: Truss; cost: number;
   /** Node carrying the ammunition until release, or -1. */
   shotNode: number; shotMass: number; released: Release | null; fired: boolean; done: boolean;
-  fire(): void; step(): void;
+  fire(): void; step(): void; /** A stone lands on it. */ smash(x: number, y: number): void;
   weightNode: number;                      // counterweight, or -1
   weightMass: number;
   hits: RamHit[]; wallAt: number;          // ram only: distance to the wall face from the engine origin
@@ -114,6 +114,12 @@ abstract class Base implements Engine {
   abstract watch(): void;
   fire(): void { if (this.fired) return; this.fired = true; this.fireTime = this.truss.time; this.trigger(); }
   step(): void { this.truss.step(); if (this.fired && !this.done) this.watch(); }
+  /** Break the timbers round (x, y), let go of everything else and push the frame back. */
+  smash(x: number, y: number): void {
+    const t = this.truss, mid = (i: number, k: number): number => { const m = t.members[i]; return (t.x[m.a * 3 + k] + t.x[m.b * 3 + k]) / 2; }; this.fired = this.done = true; t.drivers.length = 0; t.staked = false; t.pin.fill(false); t.ground.fill(true);
+    const near = t.members.map((_, i) => ({ i, d: Math.hypot(mid(i, 0) - x, mid(i, 1) - y, mid(i, 2) * 0.5) })).filter(q => t.members[q.i].kind !== 'hanger').sort((a, b) => a.d - b.d); near.slice(0, Math.max(5, Math.round(near.length * 0.34))).forEach((q, k) => { if (k % 4 !== 3) t.breakMember(q.i); });
+    for (let i = 0; i < t.m.length; i++) { const d = Math.hypot(t.x[i * 3] - x, t.x[i * 3 + 1] - y), k = Math.max(0, 1 - d / 4) * Math.min(1, 60 / t.m[i]); t.v[i * 3] -= 7 * k; t.v[i * 3 + 1] += 3 * k; t.v[i * 3 + 2] += (i % 2 ? 2.5 : -2.5) * k; }
+  }
   protected settle(seconds: number): void {
     const t = this.truss, d = 0.9985;
     for (let i = Math.round(seconds / TRUSS_DT); i > 0; i--) { t.step(); for (let j = 0; j < t.v.length; j++) t.v[j] *= d; }
