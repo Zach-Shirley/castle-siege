@@ -38,12 +38,13 @@ export class Garrison {
     const s = this.s, W = s.world, spots: { p: V3; on: number; v: number; gun: number }[] = [], hands = guns.map(() => 0), own = (c: RAPIER.Collider): boolean => s.blockAt(c.handle) !== undefined;
     const open = (x: number, y: number, z: number): boolean => !W.castRay(new RAPIER.Ray({ x, y: y + 2, z }, { x: 0, y: 1, z: 0 }), 40, true, undefined, undefined, undefined, undefined, own);
     for (const b of s.castle.blocks) {
-      if (b.mat === 'gold' || b.mat === 'thatch' || b.mat === 'shingle' || b.mat === 'slate') continue; const top = b.verts.filter(v => v[1] > b.hi[1] - 0.02); if (top.length < 4) continue; const wide = b.hi[0] - b.lo[0], deep = b.hi[2] - b.lo[2]; if (!b.fixed && Math.min(wide, deep) < 0.62) continue;
+      if (b.mat === 'gold' || b.mat === 'thatch' || b.mat === 'shingle' || b.mat === 'slate' || b.mat === 'lead') continue; const top = b.verts.filter(v => v[1] > b.hi[1] - 0.02); if (top.length < 4) continue; const wide = b.hi[0] - b.lo[0], deep = b.hi[2] - b.lo[2]; if (!b.fixed && Math.min(wide, deep) < 0.62) continue;
       const nx = Math.max(1, Math.min(24, Math.floor(wide / 0.55))), nz = Math.max(1, Math.min(24, Math.floor(deep / 0.55)));
       for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
         const x = b.lo[0] + wide * (i + 0.5) / nx, z = b.lo[2] + deep * (k + 0.5) / nz, y = b.hi[1]; if (b.box && Math.abs(b.box.yaw) > 0.01 && !inside(top, x, z)) continue;
         if (b.fixed && (Math.abs(x) > 13 || Math.abs(z) > 15)) continue;
         if (W.castShape({ x, y: y + 0.42, z }, this.none, { x: 0, y: 1, z: 0 }, this.ball, 0, 2.13 - 0.72, true, undefined, undefined, undefined, undefined, own)) continue;
+        const foot = s.sight([x, y + 0.4, z], [0, -1, 0]); if (!foot || y - foot.p[1] > 0.1) continue; /* curved walls: the corner of the box is not the wall */
         let crew = 0, gun = -1; for (const [n, g] of guns.entries()) if (Math.abs(y - g[1]) < 1) { const dx = Math.abs(x - g[0]), dz = Math.abs(z - g[2]); if (dx < 2.1 && dz < 0.95) crew = -1; else if (dx < 2.9 && dz < 2.9) { crew = 6; gun = n; } } if (crew < 0) continue; /* nobody stands in the frame, two or three stand beside it */
         spots.push({ p: [x, y, z], on: b.fixed ? -1 : b.id, v: this.rnd() * 3 + (open(x, y, z) ? 1.5 : -2) + (b.fixed ? -2.5 : 2 + Math.min(4, y * 0.35)) - x * 0.06 + crew, gun });
       }

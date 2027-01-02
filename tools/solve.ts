@@ -1,6 +1,7 @@
 // Proves each fortress can be beaten: tries many engine designs and aim points, repeating the same aim like a patient player.
 // node tools/solve.ts [level ids or all] [sloppiness in metres]
 import { LEVELS, makeCastle, judgeGoals, type Level } from '../src/sim/levels.ts'; import { Siege, initPhysics, tune } from '../src/sim/world.ts';
+import { setPriority } from 'node:os'; setPriority(10);
 import { type Gun } from '../src/sim/battery.ts'; import { AMMO, buildEngine, dragFactor, flight, type EngineType, type Params, type Release } from '../src/sim/engines.ts';
 await initPhysics();
 const DES: Record<EngineType, Params[]> = {
