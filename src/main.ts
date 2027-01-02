@@ -60,7 +60,7 @@ function attach(g: Game): void {
   g.onMet = () => { sound.win(); if (view.machine) view.machine.cheer = 9; hud?.taken(); };
   g.onPhase = () => {
     skipping = false; live(); hud?.paint(); inset(); if (g.phase === 'setup' && tested !== g.tests) { tested = g.tests; aimed(); }
-    if (g.phase === 'setup') { if (!view.restore() && view.mode === 'engine') view.look('castle'); }
+    if (g.phase === 'setup') { if (!view.restore() && (view.mode === 'engine' || !view.userMoved)) view.look('castle'); }
     if (g.phase === 'won') { const n = g.stars.filter(Boolean).length, o = save.levels[level.id], R = g.rout; save.levels[level.id] = { stars: Math.max(n, o?.stars ?? 0), shots: Math.min(g.used, o?.shots ?? 99), cost: Math.min(Math.round(g.spent), o?.cost ?? 9999), men: Math.max(R.men, o?.men ?? 0), far: Math.max(R.far, o?.far ?? 0) }; g.record_ = { men: R.men > (o?.men ?? 0), far: R.far > (o?.far ?? 0) && R.far > 0 }; store(save); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, LEVELS.indexOf(level) >= 0 && LEVELS.indexOf(level) < LEVELS.length - 1); }
     if (g.phase === 'lost') { sound.lose(); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, false); }
   };

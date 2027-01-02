@@ -13,6 +13,7 @@ Status: playable and still being improved.
 - **Five regions**, each with its own ground, stone, light and weather: the Barley Marches, snowbound Whitefell, the drowned Saltmere, the canyon of the Red Cut and the volcanic Cinderlands.
 - **18 castles**, each with its own shape and purpose and each asking a different question: what holds up an arch, what a buttress does, which way a tower falls, what the least is that works.
 - **Four engines** with real parts to tune: arm, counterweight, hanger, sling, release hook, bracing, timber thickness, rope twist, ammunition. A bad design wobbles, throws short or snaps. A crew works each one: calling the shot, pulling the pin, manning the winch.
+- **Defenders on every wall.** They duck when a stone comes in, go down with the tower they stand on, jump from burning timber, and give up when the castle is lost. Each castle remembers the most you have beaten and the furthest one was thrown. They never change how a castle falls.
 - **Test shots** that cost nothing and leave a traced path. The path moves with the engine, and a ring and a plain sentence show what the shot would hit from where you stand now.
 - **A stress view** that shows which stones are working hardest, **slow motion**, and a **comparison table** for every design you have tested.
 - **Sandbox**: any castle, any engine, no budget.
@@ -20,7 +21,7 @@ Status: playable and still being improved.
 
 ## How to play
 
-1. **Click or tap the castle** where you want to hit it. The engine takes a free test shot, then moves so that its path meets that spot, or says why it can't.
+1. **Click or tap the castle** where you want to hit it. The engine takes a free test shot, then moves so that its path meets that spot, or says why it can't. Click the ring to fire.
 2. Fine-tune with **Distance** and **Sideways** if you like. A dotted path and a ring show where the shot goes.
 3. Turn on the **stress view** to see what is carrying the weight. **Fire**.
 4. Change the engine in the **workshop** whenever you like. Stay inside the budget.
@@ -44,7 +45,7 @@ npm run dev
 npm test
 ```
 
-`npm test` checks that shots repeat exactly, every castle stands untouched, test shots do no harm, the largest collapse stays within limits, pointing at a stone aims the engine at it (or gives a reason), and the "would hit" line agrees with the real shot (49 of 51 aims at the last run; the test asks for 95%). `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m. The [latest results](docs/solver.md) show at least two different winning designs, and at least one plan worth three stars, for every castle. `node tools/play.mjs` plays the game with real clicks at desktop and phone sizes.
+`npm test` checks that shots repeat exactly, defenders do not change a collapse by a single stone, every castle stands untouched, test shots do no harm, the largest collapse stays within limits, pointing at a stone aims the engine at it (or gives a reason), and the "would hit" line agrees with the real shot (49 of 51 aims at the last run; the test asks for 95%). `node tools/solve.ts all 0.6 32` is the longer proof that castles can be won: it tries many designs with aim that is off by up to 0.6 m. The [latest results](docs/solver.md) show at least two different winning designs, and at least one plan worth three stars, for every castle. `node tools/play.mjs` plays the game with real clicks at desktop and phone sizes.
 
 TypeScript, three.js, Rapier, Vite.
 
