@@ -20,6 +20,7 @@ export class Sound {
   tick(): void { const n = performance.now(); if (n - (this.heard.get('tick') ?? 0) < 45) return; this.heard.set('tick', n); this.burst(0.05, 900, 420, 0.05, 0, 'bandpass', 3); }
   loose(kind: string): void { this.burst(0.6, 700, 200, 0.16, 84); this.burst(0.42, 260, 900, kind === 'trebuchet' ? 1.1 : 0.35, 0, 'bandpass', 1.1, 0.12); for (let i = 0; i < 4; i++) this.burst(0.09, 480 + i * 60, 240, 0.11, 0, 'bandpass', 9, i * 0.13); }
   win(): void { for (let i = 0; i < 3; i++) { this.burst(0.5, 300, 80, 0.5, 74, 'lowpass', 0.7, i * 0.24); } for (let i = 0; i < 12; i++) this.burst(0.1, 1500 + Math.random() * 900, 800, 0.09, 0, 'bandpass', 2, 0.7 + Math.random() * 1.1); }
+  /** Their catapult's arm coming down onto its catch. */ cocked(): void { for (let i = 0; i < 4; i++) this.burst(0.16, 520 - i * 40, 300, 0.07, 0, 'bandpass', 3, i * 0.13); this.burst(0.34, 260, 90, 0.16, 62, 'lowpass', 0.8, 0.56); }
   lose(): void { this.burst(0.4, 220, 50, 1, 52); }
   fx(f: Fx, far: number, rate: number): void {
     if (!this.ac) return; const k = Math.min(1, 45 / Math.max(20, far)), now = performance.now(), last = this.heard.get(f.kind) ?? 0, gap = { hit: 40, land: 55, shatter: 60, crack: 90, dust: 1e9, burn: 1e9, release: 100, snap: 30, splash: 100, knock: 70, thump: 60, trail: 1e9, wreck: 60 }[f.kind]; if (f.kind === 'burn') { this.burn = 1; return; } if (f.kind === 'land' || f.kind === 'shatter') this.roar = Math.min(1, this.roar + f.size * 0.05); if (now - last < gap) return; this.heard.set(f.kind, now); const p = rate;

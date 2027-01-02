@@ -37,7 +37,7 @@ const away = (x: number, z: number, wide = 62): number => Math.hypot(Math.max(0,
 export const VENT = { x: 330, z: 215, r: 210, h: 185 };
 export const LANDS: Record<RegionId, Region> = {
   barley: {
-    stone: { stone: 0xc8b48a, fine: 0xdccba4, rubble: 0x80684c, timber: 0x9c7c52, rotten: 0x5f5140, thatch: 0xc09a50, shingle: 0xa3523a, slate: 0xa3523a }, grain: 0, snow: 0, path: 0x6d5233, grass: [0x6d7a34, 0xb59a48],
+    stone: { stone: 0xc8b48a, fine: 0xdccba4, rubble: 0x80684c, timber: 0x9c7c52, rotten: 0x5f5140, thatch: 0xc09a50, shingle: 0xa3523a, lead: 0xa3523a, slate: 0xa3523a }, grain: 0, snow: 0, path: 0x6d5233, grass: [0x6d7a34, 0xb59a48],
     hill: (x, z) => { const a = away(x, z); return smooth(0, 220, a) * (10 + 46 * fbm(x * 0.0042 + 3, z * 0.0042) + 14 * Math.sin(x * 0.009 + z * 0.006)) + smooth(260, 520, a) * 34; },
     // a patchwork of fields, each with its own crop and its own plough lines
     ground: `vec2 fp=mat2(.94,-.34,.34,.94)*wp.xz;fp.x+=sin(fp.y*.021)*9.;vec2 fc=floor(fp/vec2(54.,37.)),ff=fract(fp/vec2(54.,37.));float fk=h31(vec3(fc,1.)),far=smoothstep(26.,44.,max(abs(wp.z),wp.x>0.?abs(wp.x):0.));
@@ -45,23 +45,23 @@ export const LANDS: Record<RegionId, Region> = {
       float edge=min(min(ff.x,1.-ff.x)*54.,min(ff.y,1.-ff.y)*37.);crop=mix(vec3(.10,.15,.045),crop,smoothstep(.9,2.1,edge));gc=mix(ga,gb,smoothstep(.3,.7,n1*.6+n2*.4))*(.72+.42*n3);gc=mix(gc,crop,far);dirt*=1.-far*.8;`,
   },
   fells: {
-    stone: { stone: 0x7f8b9c, fine: 0x9aa6b6, rubble: 0x54453c, timber: 0x7c654c, rotten: 0x4c4036, shingle: 0x3c4a66, slate: 0x3c4a66, thatch: 0x8c7448, earth: 0x565e6c }, grain: 0, snow: 1, path: 0x8d8f99, grass: [0xd3dfee, 0xaebfd6],
+    stone: { stone: 0x7f8b9c, fine: 0x9aa6b6, rubble: 0x54453c, timber: 0x7c654c, rotten: 0x4c4036, shingle: 0x3c4a66, lead: 0x3c4a66, slate: 0x3c4a66, thatch: 0x8c7448, earth: 0x565e6c }, grain: 0, snow: 1, path: 0x8d8f99, grass: [0xd3dfee, 0xaebfd6],
     hill: (x, z) => { const a = away(x, z, 66), k = smooth(0, 90, a), r = smooth(60, 330, a); return k * 9 * fbm(x * 0.02, z * 0.02) + r * (30 + 205 * ridge(x * 0.0052 + 1.7, z * 0.0052 + 4.1) ** 1.7) * (0.75 + 0.25 * noise(x * 0.004, z * 0.004)); },
     ground: `float st=1.-smoothstep(.55,.8,wn.y+n2*.16-.08);vec3 rk=mix(vec3(.10,.115,.15),vec3(.22,.235,.28),n2)*(.7+.6*n3);gc=mix(gb,ga,smoothstep(.3,.65,n1))*(.88+.2*n3);gc=mix(gc,vec3(.42,.52,.72)*.9,smoothstep(.55,.75,n2)*.22);gc=mix(gc,rk,st);dirt*=.62;`,
   },
   mere: {
-    stone: { stone: 0xa1614c, fine: 0xb6ae9c, rubble: 0x56604c, timber: 0x7d6a50, rotten: 0x463f34, thatch: 0x9c8450, shingle: 0x3f4a4c, slate: 0x3f4a4c, earth: 0x4c5140 }, grain: 1, snow: 0, path: 0x4c4230, grass: [0x47603a, 0x8a8a4a],
+    stone: { stone: 0xa1614c, fine: 0xb6ae9c, rubble: 0x56604c, timber: 0x7d6a50, rotten: 0x463f34, thatch: 0x9c8450, shingle: 0x3f4a4c, lead: 0x3f4a4c, slate: 0x3f4a4c, earth: 0x4c5140 }, grain: 1, snow: 0, path: 0x4c4230, grass: [0x47603a, 0x8a8a4a],
     hill: (x, z) => { const a = away(x, z, 58); return smooth(20, 200, a) * (3 + 7 * fbm(x * 0.01, z * 0.01)) + smooth(330, 620, a) * 26 * fbm(x * 0.006 + 2, z * 0.006); },
     // standing water between the tussocks
     ground: `float pool=smoothstep(.50,.565,fbm(wp*vec3(.028,1.,.021)+5.))*smoothstep(13.,20.,abs(wp.z)+n2*5.);gc=mix(ga,gb,smoothstep(.3,.7,n2))*(.55+.6*n3);gc=mix(gc,vec3(.13,.10,.06),smoothstep(.40,.5,fbm(wp*vec3(.028,1.,.021)+5.))*.75);gc=mix(gc,vec3(.028,.05,.05),pool);wet=pool;dirt*=1.-pool;`,
   },
   cut: {
-    stone: { stone: 0xc47c4e, fine: 0xdba06c, rubble: 0x745c66, timber: 0x9a774f, rotten: 0x5a4838, shingle: 0x3f7f7a, slate: 0x3f7f7a, thatch: 0xb58c4c, earth: 0x8a4e34 }, grain: 2, snow: 0, path: 0xa4683f, grass: [0x8a7a44, 0xb99a5a],
+    stone: { stone: 0xc47c4e, fine: 0xdba06c, rubble: 0x745c66, timber: 0x9a774f, rotten: 0x5a4838, shingle: 0x3f7f7a, lead: 0x3f7f7a, slate: 0x3f7f7a, thatch: 0xb58c4c, earth: 0x8a4e34 }, grain: 2, snow: 0, path: 0xa4683f, grass: [0x8a7a44, 0xb99a5a],
     hill: (x, z) => { const a = away(x, z, 74) + (fbm(x * 0.013, z * 0.013) - 0.45) * 46, step = (e: number, h: number): number => smooth(e, e + 13, a) * h; const gap = 1 - 0.85 * smooth(0.52, 0.6, noise(x * 0.0065 + 8.3, z * 0.0065 + 1.1)) * smooth(60, 120, a); return smooth(0, 60, a) * 4 + (step(24, 21) + step(52, 25) + step(98, 34) + step(170, 30)) * gap; },
     ground: `float band=vn(vec3(1.,wp.y*.42+n1*1.6,3.)),b2=vn(vec3(7.,wp.y*1.7+n1*2.,3.));vec3 cl=mix(vec3(.36,.115,.05),vec3(.66,.32,.15),band);cl=mix(cl,vec3(.80,.56,.36),smoothstep(.62,.8,b2)*.7);cl*=.72+.5*n2;gc=mix(vec3(.50,.245,.12),vec3(.70,.41,.22),n1*.6+n2*.4)*(.8+.32*n3);gc=mix(gc,cl,1.-smoothstep(.72,.92,wn.y));dirt*=.7;`,
   },
   cinder: {
-    stone: { stone: 0x55525c, fine: 0x6c6872, rubble: 0xa4553a, timber: 0x6e5a48, rotten: 0x43382e, shingle: 0x5c171b, slate: 0x5c171b, thatch: 0x6a5538, earth: 0x35333a }, grain: 3, snow: 0, path: 0x3f3634, grass: [0x3c3632, 0x5a4a3e],
+    stone: { stone: 0x55525c, fine: 0x6c6872, rubble: 0xa4553a, timber: 0x6e5a48, rotten: 0x43382e, shingle: 0x5c171b, lead: 0x5c171b, slate: 0x5c171b, thatch: 0x6a5538, earth: 0x35333a }, grain: 3, snow: 0, path: 0x3f3634, grass: [0x3c3632, 0x5a4a3e],
     hill: (x, z) => { const a = away(x, z, 60), q = Math.hypot(x - VENT.x, z - VENT.z) / VENT.r, cone = q < 1 ? VENT.h * ((1 - q) ** 1.45) * (0.9 + 0.2 * fbm(x * 0.03, z * 0.03)) : 0, lip = Math.max(0, 1 - q / 0.115); return smooth(0, 130, a) * (6 + 34 * ridge(x * 0.012, z * 0.012) ** 2) + smooth(240, 520, a) * 48 * ridge(x * 0.006, z * 0.006 + 3) + cone - lip * 44; },
     // cooled lava with fire still showing in the cracks, away from where the castle stands
     ground: `gc=mix(vec3(.030,.028,.034),vec3(.105,.092,.092),n2)*(.6+.7*n3);gc=mix(gc,vec3(.19,.165,.15),smoothstep(.45,.75,n1)*.55);float dv=length(wp.xz-vec2(${VENT.x}.,${VENT.z}.)),off=smoothstep(40.,66.,max(abs(wp.z),wp.x>0.?abs(wp.x):0.));float ck=abs(fbm(vec3(wp.x*.034,0.,wp.z*.034)+3.)-.47),vein=smoothstep(.014,.002,ck)*off*smoothstep(.42,.6,n1);

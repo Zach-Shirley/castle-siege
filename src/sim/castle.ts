@@ -1,5 +1,5 @@
 // Castles are built from convex eight-cornered blocks. Mortar joints are found from faces that touch.
-export type MatId = 'stone' | 'fine' | 'rubble' | 'timber' | 'slate' | 'gold' | 'earth' | 'rotten' | 'thatch' | 'shingle';
+export type MatId = 'stone' | 'fine' | 'rubble' | 'timber' | 'slate' | 'gold' | 'earth' | 'rotten' | 'thatch' | 'shingle' | 'lead';
 export interface Mat { name: string; density: number; E: number; tension: number; shear: number; crush: number; tough: number; shatter: number; color: number; burns: number }
 /** tension/shear/crush in Pa, tough in J per m² of joint, shatter in J per kg of block. */
 export const MATS: Record<MatId, Mat> = {
@@ -12,6 +12,8 @@ export const MATS: Record<MatId, Mat> = {
   // roofs are hollow frames, so they weigh far less than their outline suggests
   thatch: { name: 'Thatch', density: 130, E: 1e9, tension: 3e5, shear: 3e5, crush: 2e6, tough: 900, shatter: 6, color: 0xb0905a, burns: 2 },
   shingle: { name: 'Shingle roof', density: 380, E: 2e9, tension: 3e5, shear: 3e5, crush: 3e6, tough: 900, shatter: 6, color: 0x5a4a44, burns: 0.8 },
+  // the same look as shingles, but framed so stoutly that the flag only comes down with the tower under it
+  lead: { name: 'Lead roof', density: 700, E: 6e9, tension: 6e5, shear: 8e5, crush: 6e6, tough: 11000, shatter: 24, color: 0x5a4a44, burns: 0 },
   gold: { name: 'Banner post', density: 900, E: 5e9, tension: 6e5, shear: 6e5, crush: 8e6, tough: 1500, shatter: 1e9, color: 0x8a1f28, burns: 0 },
   earth: { name: 'Bedrock', density: 2600, E: 2e10, tension: 1e9, shear: 1e9, crush: 1e10, tough: 1e9, shatter: 1e9, color: 0x5d5a50, burns: 0 },
 };

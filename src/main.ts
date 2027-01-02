@@ -21,7 +21,7 @@ let game: Game | null = null, hud: Hud | null = null, level: Level = LEVELS[0], 
 const ALL: EngineType[] = ['trebuchet', 'mangonel', 'ballista', 'ram'];
 const phone = (): boolean => matchMedia('(max-width:760px),(max-height:520px)').matches;
 
-function inset(): void { const land = innerHeight <= 520 && innerWidth >= 560; view.inset = builder || war ? (phone() ? { left: 0, right: 0, bottom: builder ? 150 : 0 } : { left: builder ? 264 : 0, right: 0, bottom: builder ? 60 : 0 }) : !hud ? { left: 0, right: 0, bottom: 0 } : hud.done ? (land ? { left: 350, right: 0, bottom: 0 } : phone() ? { left: 0, right: 0, bottom: 300 } : { left: 440, right: 0, bottom: 0 }) : game && (game.phase === 'fire' || game.phase === 'test' || game.phase === 'reply') ? { left: 0, right: 0, bottom: phone() ? 20 : 30, top: land ? 30 : 90 } : land ? { left: 0, right: 330, bottom: 0, top: 64 } : phone() ? { left: 0, right: 0, bottom: 200 } : { left: 336, right: 0, bottom: 172, top: 118 }; }
+function inset(): void { const land = innerHeight <= 520 && innerWidth >= 560; view.inset = builder || war ? (phone() ? { left: 0, right: 0, bottom: builder ? 150 : 0 } : { left: builder ? 264 : 0, right: 0, bottom: builder ? 60 : 0 }) : !hud ? { left: 0, right: 0, bottom: 0 } : hud.done ? (land ? { left: 350, right: 0, bottom: 0 } : phone() ? { left: 0, right: 0, bottom: 300 } : { left: 440, right: 0, bottom: 0 }) : game && (game.phase === 'fire' || game.phase === 'test' || game.phase === 'reply') ? { left: 0, right: 0, bottom: phone() ? 20 : 30, top: land ? 30 : 90 } : land ? { left: 0, right: 330, bottom: 0, top: 64 } : phone() ? { left: 0, right: 0, bottom: 200 } : { left: 336, right: 0, bottom: 205, top: 142 }; }
 const host: HudHost = {
   get stress() { return stress; }, get slow() { return slow; },
   toggleStress() { stress = !stress; view.setStress(stress); sound.tap(); hud?.paint(); }, toggleSlow() { slow = !slow; sound.tap(); hud?.paint(); },
@@ -67,6 +67,7 @@ function attach(g: Game): void {
   g.onMet = () => { sound.win(); if (view.machine) view.machine.cheer = 9; hud?.taken(); };
   g.onPhase = () => {
     skipping = false; live(); hud?.paint(); inset(); if (g.phase === 'setup' && tested !== g.tests) { tested = g.tests; aimed(); }
+    if (g.phase === 'setup' && g.woke) { g.woke = false; hud?.alarm('Their catapult is loaded'); sound.cocked(); }
     if (g.phase === 'setup' && view.answer) { view.answer = null; hud?.tell(g.said, 7, true); }
     if (g.phase === 'setup') { if (!view.restore() && (view.mode === 'engine' || !view.userMoved)) view.look('castle'); }
     if (g.phase === 'won') { const n = g.stars.filter(Boolean).length, o = save.levels[level.id], R = g.rout; save.levels[level.id] = better(o, { stars: n, shots: g.used, cost: Math.round(g.spent), men: R.men, far: R.far, ...(level.rev ? { rev: level.rev } : {}) }); g.record_ = { men: R.men > (o?.men ?? 0), far: R.far > (o?.far ?? 0) && R.far > 0 }; store(save); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, LEVELS.indexOf(level) >= 0 && LEVELS.indexOf(level) < LEVELS.length - 1); }
