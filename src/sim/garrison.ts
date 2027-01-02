@@ -47,10 +47,10 @@ export class Garrison {
         spots.push({ p: [x, y, z], on: b.fixed ? -1 : b.id, v: this.rnd() * 3 + (open(x, y, z) ? 1.5 : -2) + (b.fixed ? -2.5 : 2 + Math.min(4, y * 0.35)) - x * 0.06 });
       }
     }
-    const ground = Math.round(count * 0.3); let low = 0;
+    let ground = Math.round(count * 0.3), low = 0;
     while (this.men.length < count && spots.length) {
       let best = -1, bv = -1e9; for (let i = 0; i < spots.length; i++) { const q = spots[i]; if (q.on < 0 ? low >= ground : this.men.length - low >= count - ground && low < ground && spots.some(k => k.on < 0)) continue; let near = 99; for (const m of this.men) near = Math.min(near, Math.hypot(m.at[0] - q.p[0], (m.at[1] - q.p[1]) * 0.6, m.at[2] - q.p[2])); if (near < (q.on < 0 ? 1.7 : 1.15)) continue; const v = q.v + Math.min(near, 6) * 0.75; if (v > bv) { bv = v; best = i; } }
-      if (best < 0) break; const q = spots.splice(best, 1)[0]; if (q.on < 0) low++; const b = q.on < 0 ? null : s.castle.blocks[q.on], id = this.men.length;
+      if (best < 0) { if (ground >= count) break; ground = count; continue; } /* the walls are full, so the rest stand below */ const q = spots.splice(best, 1)[0]; if (q.on < 0) low++; const b = q.on < 0 ? null : s.castle.blocks[q.on], id = this.men.length;
       const m: Man = { id, kind: q.on >= 0 && id % 3 !== 2 ? 'bow' : 'spear', mood: 'guard', t: this.rnd() * 9, at: q.p, face: Math.PI + (this.rnd() - 0.5) * 1.3, phase: this.rnd() * 20, on: q.on, off: b ? [q.p[0] - b.c[0], q.p[1] - b.c[1], q.p[2] - b.c[2]] : [0, 0, 0], j: new Float32Array(N * 3), was: new Float32Array(N * 3), old: new Float32Array(N * 3), hurt: 0, still: 0, from: q.p, far: 0, loose: false, go: 0, shock: 0, hot: 0, spared: false };
       this.stand(m); m.was.set(m.j); this.men.push(m);
     }

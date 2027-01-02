@@ -79,7 +79,7 @@ export class View {
   /** How far, in screen pixels, a place in the world is from a point on the screen. */
   near(p: [number, number, number], px: number, py: number): number { const v = new THREE.Vector3(...p).project(this.cam); return v.z > 1 ? 1e9 : Math.hypot((v.x + 1) / 2 * this.w - px, (1 - v.y) / 2 * this.h - py); }
   /** The siege is over: clear the aiming marks and circle slowly round what is left. */
-  ruins(): void { this.dropTraces(); this.watching = this.followed = null; this.mark(null); this.kept = null; if (!this.userMoved) { this.look('castle'); this.wantDist *= 0.84; this.want.y *= 0.7; this.goal!.pitch += 0.13; } this.circling = !this.reduce; }
+  ruins(): void { this.dropTraces(); this.watching = this.followed = null; this.mark(null); this.kept = null; if (!this.userMoved) { this.look('castle'); const s = this.siege!, c = [0, 0, 0]; for (const b of s.castle.blocks) { const p = s.owner[b.id] >= 0 ? s.pose(b.id)?.p : null; if (p && Math.hypot(p[0], p[2]) < 40) { c[0] += p[0]; c[1] += p[2]; c[2]++; } } if (c[2] > 8) { this.want.x += c[0] / c[2] * 0.7; this.want.z += c[1] / c[2] * 0.7; } /* look at where it lies, not where it stood */ this.wantDist *= this.cam.aspect < 0.8 ? 1.05 : 0.84; this.want.y *= 0.7; this.goal!.pitch += 0.13; } this.circling = !this.reduce; }
   private circling = false;
   /** While stones are falling, lean in toward them. Null lets the picture rest where it is. */
   action(p: [number, number, number] | null): void { if (!p || this.userMoved || this.mode !== 'castle') return; const s = this.spot('castle'); this.want.set(s.t.x + (p[0] - s.t.x) * 0.6, Math.max(2.5, s.t.y + (p[1] - s.t.y) * 0.3), s.t.z + (p[2] - s.t.z) * 0.6); this.wantDist = s.d * 0.78; }

@@ -23,7 +23,7 @@ export interface Level {
 }
 /** Nobody can run away from a castle that stands in water or on a cliff. */
 export const isIsland = (l: Level): boolean => !!l.water || l.id === 'crag';
-const MEN: Record<string, number> = { watch: 10, palisade: 12, props: 10, keep: 12, curtain: 20, crag: 11, bridge: 14, chapel: 9, stilts: 9, twins: 11, gate: 18, buttress: 14, stones: 9, ram: 16, miser: 12, patch: 18, core: 14, crown: 26 };
+const MEN: Record<string, number> = { watch: 10, palisade: 12, props: 10, keep: 12, curtain: 20, crag: 12, bridge: 14, chapel: 9, stilts: 9, twins: 11, gate: 16, buttress: 14, stones: 9, ram: 16, miser: 12, patch: 18, core: 14, crown: 26 };
 export const menOf = (l: Level): number => MEN[l.id] ?? 10;
 
 const base = (c: Castle, x = 24, z = 24): void => { c.box(-x, -1.5, -z, x * 2, 1.5, z * 2, 'earth'); };
