@@ -9,7 +9,7 @@ export interface Trial { id: number; name: string; type: EngineType; params: Par
 
 export class Game {
   level: Level; siege: Siege; free: boolean; phase: Phase = 'setup'; type: EngineType; params: Partial<Record<EngineType, Params>> = {}; ammo: string; dist: number; side = 0; used = 0; engine!: Engine; trials: Trial[] = []; goals: GoalState[]; lastShot: Shot | null = null; private t = 0; private wonAt = -1; private serial = 0; stars = [false, false, false]; reason = ''; spent = 0; /** One plain sentence about the last shot. */ said = ''; private before = [0, 0]; private seenShots = 0; tests = 0;
-  onEngine: () => void = () => {}; onPhase: () => void = () => {}; onLaunch: (s: Shot) => void = () => {}; onTrial: (t: Trial) => void = () => {};
+  onEngine: () => void = () => {}; onPhase: () => void = () => {}; onLaunch: (s: Shot) => void = () => {}; onTrial: (t: Trial) => void = () => {}; /** The goal has just been met; the dust has yet to settle. */ onMet: () => void = () => {};
   constructor(level: Level, castle: Castle, free: boolean, saved: Partial<Record<EngineType, Params>>) {
     this.level = level; this.free = free; this.siege = new Siege(castle); for (const e of level.engines) this.params[e] = clampParams(e, { ...(free ? saved[e] : {}) }); this.type = level.start.engine; if (level.start.params) this.params[this.type] = clampParams(this.type, level.start.params); this.ammo = level.ammo[0]; this.dist = level.start.dist; this.goals = judgeGoals(this.siege, level.goals); this.rebuild();
   }
@@ -43,7 +43,7 @@ export class Game {
     if (this.phase !== 'fire') return;
     if (Math.round(this.t * 60) % 10 === 0) this.goals = judgeGoals(s, this.level.goals);
     const met = this.goals.every(g => g.met), spare = this.goals.some(g => g.goal.kind === 'spare');
-    if (!this.free && met && !spare) { if (this.wonAt < 0) this.wonAt = this.t; } else this.wonAt = -1;
+    if (!this.free && met && !spare) { if (this.wonAt < 0) { this.wonAt = this.t; this.onMet(); } } else this.wonAt = -1;
     const calm = s.calm && this.t > 1.5 || this.t > 45;
     if (this.wonAt >= 0 && (this.t - this.wonAt > 6 || calm)) { this.record(true); this.finish(true); return; }
     if (calm) { this.goals = judgeGoals(s, this.level.goals); this.said = this.goals.every(g => g.met) ? '' : this.verdict(false); this.record(true); const lost = this.goals.find(g => g.failed); if (!this.free && lost) { this.reason = lost.goal.kind === 'spare' ? 'You were asked to leave that standing.' : ''; this.finish(false); } else if (!this.free && this.goals.every(g => g.met)) this.finish(true); else if (this.left <= 0) { this.reason = 'Out of shots.'; this.finish(false); } else { this.phase = 'setup'; this.tidy(); this.rebuild(); this.onPhase(); } }

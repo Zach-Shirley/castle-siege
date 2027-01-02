@@ -33,9 +33,10 @@ export class View {
   }
   resize(): void { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, cap = this.low ? 1.5 : 2, area = w * h, dpr = Math.round(Math.max(0.6, Math.min(devicePixelRatio || 1, cap, Math.sqrt((this.low ? 1.5e6 : 3.2e6) / area)) * this.sharp) * 100) / 100; if (w === this.w && h === this.h && this.gl.getPixelRatio() === dpr) return; this.w = w; this.h = h; this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); this.cam.aspect = w / h; for (const t of this.traces) (t.line.material as LineMaterial).resolution.set(w, h); }
   /** Shift the picture so panels do not sit on top of the action. */
-  private offset(): void { const l = this.inset.left - this.inset.right, b = this.inset.bottom - (this.inset.top ?? 0); this.cam.setViewOffset(this.w, this.h, -l / 2, b / 2, this.w, this.h); }
+  private off: [number, number] | null = null;
+  private offset(dt: number): void { const L = this.inset.left - this.inset.right, B = this.inset.bottom - (this.inset.top ?? 0), k = 1 - Math.exp(-dt * 4), o = this.off ??= [L, B]; o[0] += (L - o[0]) * k; o[1] += (B - o[1]) * k; const [l, b] = o; this.cam.setViewOffset(this.w, this.h, -l / 2, b / 2, this.w, this.h); }
   load(level: Level, siege: Siege): void {
-    this.clear(); this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low, this.gl); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, this.stage.region, this.stage.mood.lit ?? 1); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
+    this.clear(); this.circling = false; this.off = null; this.level = level; this.siege = siege; siege.smooth = true; this.stage = new Stage(level, this.low, this.gl); this.gl.toneMappingExposure = this.stage.exposure; this.masonry = new Masonry(siege, this.stage.region, this.stage.mood.lit ?? 1); this.stage.scene.add(this.masonry.group); this.dust = new Dust(this.stage.mood.sun, this.stage.mood.amb); this.dust.scale = this.low ? 0.5 : 1; this.stage.scene.add(this.dust.group, this.extra); if (this.stressOn) this.setStress(true); this.userMoved = false; this.look('castle', true);
   }
   /** Replace the castle but keep the land and the camera. */
   swap(siege: Siege): void { this.masonry?.group.removeFromParent(); this.masonry?.dispose(); this.siege = siege; siege.smooth = true; this.masonry = new Masonry(siege, this.stage!.region, this.stage!.mood.lit ?? 1); this.stage!.scene.add(this.masonry.group); if (this.stressOn) this.masonry.setStress(true); }
@@ -71,6 +72,11 @@ export class View {
   chase(s: Shot): void { this.mark(null); this.followed = s; this.mode = 'follow'; this.goal = null; }
   /** The stone under a point on the screen. */
   under(px: number, py: number): { p: [number, number, number]; block: number } | null { if (!this.siege) return null; const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const o = r.ray.origin, d = r.ray.direction, h = this.siege.sight([o.x, o.y, o.z], [d.x, d.y, d.z]); return h && !this.siege.castle.blocks[h.block].fixed ? h : null; }
+  /** How far, in screen pixels, a place in the world is from a point on the screen. */
+  near(p: [number, number, number], px: number, py: number): number { const v = new THREE.Vector3(...p).project(this.cam); return v.z > 1 ? 1e9 : Math.hypot((v.x + 1) / 2 * this.w - px, (1 - v.y) / 2 * this.h - py); }
+  /** The siege is over: clear the aiming marks and circle slowly round what is left. */
+  ruins(): void { this.dropTraces(); this.watching = this.followed = null; this.mark(null); this.kept = null; if (!this.userMoved) this.look('castle'); this.circling = !this.reduce; }
+  private circling = false;
   /** Ring on the ground where a shot came down. */
   private ring: THREE.Mesh | null = null;
   mark(p: [number, number, number] | null, wall = false): void {
@@ -100,11 +106,11 @@ export class View {
       const f = this.followed, m = this.shots.get(f); if (m && f.hits === 0 && !f.done) { const left = Math.hypot(m.position.x, m.position.z); this.want.copy(m.position); this.wantDist = 19; let y = Math.atan2(m.position.z, m.position.x) + 0.16; while (y - this.yaw > Math.PI) y -= 6.2832; while (y - this.yaw < -Math.PI) y += 6.2832; this.yaw += (y - this.yaw) * k * 0.9; this.pitch += (Math.min(1.1, Math.atan2(m.position.y - 4, left) * 0.92 + 0.1) - this.pitch) * k; this.target.lerp(this.want, 1 - Math.exp(-dt * 11)); if (left < 34) { this.look('castle'); this.watching = f; } } else { this.look('castle'); this.watching = f; }
     }
     if (this.watching?.landed) { const f = this.watching, p = f.landed!; this.watching = null; if (f.struck < 0) { if (Math.hypot(p[0], p[2]) > 14 && !this.userMoved) this.missed(p); else this.mark(p); } }
-    if (this.idleSpin) this.yaw += dt * 0.045;
+    if (this.idleSpin || this.circling && !this.userMoved) { this.yaw += dt * 0.045; if (this.goal) this.goal.yaw += dt * 0.045; }
     if (this.goal) { this.yaw += (this.goal.yaw - this.yaw) * k; this.pitch += (this.goal.pitch - this.pitch) * k; if (Math.abs(this.goal.yaw - this.yaw) + Math.abs(this.goal.pitch - this.pitch) < 0.003) this.goal = null; }
     this.target.lerp(this.want, this.mode === 'follow' ? 0 : k); this.dist += (this.wantDist - this.dist) * k;
     this.shake *= Math.exp(-dt * 3.5); const q = this.shake * this.shake * Math.min(0.9, this.dist * 0.012), tt = this.frame * 0.9, cp = Math.cos(this.pitch);
-    this.cam.position.set(this.target.x + Math.cos(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist, this.target.z + Math.sin(this.yaw) * cp * this.dist); this.cam.position.y = Math.max(0.8, this.cam.position.y); this.cam.lookAt(this.target); this.cam.position.x += Math.sin(tt * 1.7) * q; this.cam.position.y += Math.sin(tt * 2.3 + 1) * q; this.offset(); this.cam.updateProjectionMatrix();
+    this.cam.position.set(this.target.x + Math.cos(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist, this.target.z + Math.sin(this.yaw) * cp * this.dist); this.cam.position.y = Math.max(0.8, this.cam.position.y); this.cam.lookAt(this.target); this.cam.position.x += Math.sin(tt * 1.7) * q; this.cam.position.y += Math.sin(tt * 2.3 + 1) * q; this.offset(dt); this.cam.updateProjectionMatrix();
     // shadows follow whatever is being looked at
     const c = this.mode === 'engine' || this.target.distanceTo(new THREE.Vector3(s.place.x, 0, s.place.z)) < 30 ? s.place.x : 0, sun = st.sun, near = this.dist > 75 ? c * 0.5 : c; if (Math.abs(sun.target.position.x - near) > 0.5) { const d = sun.position.clone().sub(sun.target.position); sun.target.position.set(near, 0, 0); sun.position.copy(d.add(sun.target.position)); sun.target.updateMatrixWorld(); }
     this.gl.render(st.scene, this.cam);
