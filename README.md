@@ -14,6 +14,7 @@ Status: playable and still being improved.
 - **18 castles**, each with its own shape and purpose and each asking a different question: what holds up an arch, what a buttress does, which way a tower falls, what the least is that works.
 - **Four engines** with real parts to tune: arm, counterweight, hanger, sling, release hook, bracing, timber thickness, rope twist, ammunition. A bad design wobbles, throws short or snaps. A crew works each one: calling the shot, pulling the pin, manning the winch.
 - **Defenders on every wall.** They duck when a stone comes in, go down with the tower they stand on, jump from burning timber, and give up when the castle is lost. Each castle remembers the most you have beaten and the furthest one was thrown. They never change how a castle falls.
+- **Four castles shoot back**, starting with the fourth. Their catapult loads during one of your shots and answers the next. If its stone reaches your engine, the repairs cost you one shot. You can knock it out, stand beyond its reach (there is always a warning, and flags mark the line where there is room to step behind it), or win before it fires. It never takes your last shot, and the sandbox is peaceful.
 - **Test shots** that cost nothing and leave a traced path. The path moves with the engine, and a ring and a plain sentence show what the shot would hit from where you stand now.
 - **A stress view** that shows which stones are working hardest, **slow motion**, and a **comparison table** for every design you have tested.
 - **Sandbox**: any castle, any engine, no budget.

@@ -88,7 +88,7 @@ export class Game {
   /** What the engine would hit from where it stands now, worked out from its last test. */
   where(): { text: string; p: V3; hit: boolean; end: number } | null {
     const t = this.trialNow(), s = this.siege; if (this.type === 'ram' || !t || t.path.length < 6) return null; const o = this.place, path = t.path.slice(); for (let i = 0; i < path.length; i += 3) { path[i] += o.x; path[i + 1] += o.y; path[i + 2] += o.z; }
-    const r = this.type === 'ballista' ? 0.1 : Math.cbrt(this.engine.shotMass / AMMO[this.ammo].density * 0.75 / Math.PI), h = s.reach(path, r), G = this.met(path, r, h?.i ?? 1e9); if (G) return { text: 'Would hit their catapult', p: s.battery!.heart(G.gun), hit: true, end: G.i }; if (h && !s.castle.blocks[h.block].fixed) { const b = s.castle.blocks[h.block], wood = b.mat === 'timber' || b.mat === 'rotten', old = b.mat === 'rotten', what = b.mat === 'thatch' || b.mat === 'shingle' || b.mat === 'slate' ? 'the roof' : wood ? old ? 'old timber' : 'timber' : b.mat === 'rubble' ? 'loose rubble' : 'stone'; return { text: s.owner[h.block] === -1 ? `Would hit ${what}, ${Math.max(1, Math.round(h.p[1]))} m up` : 'Would hit fallen pieces', p: h.p, hit: true, end: h.i }; }
+    const r = this.type === 'ballista' ? 0.1 : Math.cbrt(this.engine.shotMass / AMMO[this.ammo].density * 0.75 / Math.PI), h = s.reach(path, r), G = this.met(path, r, h?.i ?? 1e9); if (G) return { text: 'Would hit their catapult', p: s.battery!.heart(G.gun), hit: true, end: G.i }; if (h && !s.castle.blocks[h.block].fixed) { const b = s.castle.blocks[h.block], wood = b.mat === 'timber' || b.mat === 'rotten', old = b.mat === 'rotten', what = b.mat === 'thatch' || b.mat === 'shingle' || b.mat === 'slate' ? 'the roof' : wood ? old ? 'old timber' : 'timber' : b.mat === 'rubble' ? 'loose rubble' : 'stone'; return { text: s.owner[h.block] === -1 ? `Would hit ${what}, ${Math.max(1, Math.round(h.p[1]))} m up` : 'Would only hit fallen pieces', p: h.p, hit: true, end: h.i }; }
     const p: V3 = h ? h.p : path.slice(-3) as V3; return { text: this.miss(p, path, r), p, hit: false, end: h ? h.i : path.length };
   }
   /** Their first catapult on this path, before point number `end`. */
@@ -113,9 +113,10 @@ export class Game {
     const x0 = Math.min(...up.map(b => b.lo[0])), x1 = Math.max(...up.map(b => b.hi[0])), z0 = Math.min(...up.map(b => b.lo[2])), z1 = Math.max(...up.map(b => b.hi[2])), m = (v: number): string => `${Math.max(1, Math.round(v))} m`;
     return z < z0 - 0.3 ? `That one fell ${m(z0 - z)} to the left.` : z > z1 + 0.3 ? `That one fell ${m(z - z1)} to the right.` : x < x0 ? `That one fell ${m(x0 - x)} short.` : x > x1 ? `That one flew ${m(x - x1)} past the castle.` : 'That one came down without touching a wall.';
   }
+  private told: unknown = null; /** The stone that damaged a catapult in this shot, once. */ private struckGun(): unknown { const g = this.siege.battery?.left.find(q => q.by && q.by !== this.told); return g ? (this.told = g.by) : -1; }
   /** What happened to that shot, in words a new player can act on. */
   private verdict(test: boolean): string {
-    const B = this.siege.battery; if (!test && B && B.left.length < this.guns0) { const n = B.left.length; return n ? 'One catapult is out. One still shoots back.' : 'Their catapult is out. They cannot shoot back any more.'; }
+    const B = this.siege.battery; if (!test && B && B.left.length < this.guns0) { const n = B.left.length; return n ? 'One catapult is out. One still shoots back.' : 'Their catapult is out. They cannot shoot back any more.'; } if (!test && B?.left.some(g => g.by && g.by === this.struckGun())) return 'You broke up their catapult. It has to load all over again, and one more hit ends it.';
     const s = this.siege, q = this.lastShot, fell = this.down() - this.before[0], opened = s.brokenJoints - this.before[1];
     if (this.type !== 'ram') {
       if (!q || !q.landed) return 'The shot never reached the castle. Change the release, or add power.';
@@ -126,7 +127,7 @@ export class Game {
       if (fell <= 0 && opened <= 0) { if (q.ammo.fire) return b.mat === 'timber' || b.mat === 'rotten' ? 'The fire went out before it took hold. Try again in the same place.' : 'The fire landed on stone, which does not burn. Get it onto timber.'; return b.mat === 'timber' || b.mat === 'rotten' ? `Hit timber ${at}, but it only bent. Try ${this.level.ammo.includes('fire') ? 'fire, or ' : ''}something heavier${this.level.ammo.includes('fire') ? '' : ', more speed, or the same place again'}.` : `Hit ${at}, but the wall held. Try a heavier shot, more speed, or a weaker spot.`; }
       if (fell <= 0) return `Hit ${at} and cracked ${opened} joint${opened > 1 ? 's' : ''}. Hit the same place again.`;
       if (this.goals.some(g => g.goal.lost && !g.met && fell > 0.5 * s.castle.blocks.filter(k => k.tag === g.goal.tag).length)) return `Hit ${at}. The tower sank, but it still stands. Hit it again.`;
-      return `Hit ${at}. ${fell} stone${fell > 1 ? 's' : ''} came down. What is still holding the rest?`.replace('stones', b.mat === 'timber' || b.mat === 'rotten' ? 'pieces' : 'stones');
+      return `Hit ${at}. ${fell} stone${fell > 1 ? 's' : ''} came down. Hit the same spot again, or find what still carries the rest.`.replace('stones', b.mat === 'timber' || b.mat === 'rotten' ? 'pieces' : 'stones');
     }
     if (!this.engine.hits.length) return 'The log swung through and touched nothing solid. Move Sideways to a part that still stands.'; if (fell <= 0 && opened <= 0) return 'The wall held. Try a longer pull, a heavier log, or a different height.'; return fell > 0 ? `${fell} stone${fell > 1 ? 's' : ''} came down. Swing again at the gap.` : `Cracked ${opened} joint${opened > 1 ? 's' : ''}. Swing again in the same place.`;
   }

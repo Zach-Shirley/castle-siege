@@ -24,12 +24,12 @@ export class Hud {
   private peril = h('div', { class: 'peril', role: 'status' }); private tags: HTMLElement[] = [];
   private danger(): void {
     const g = this.g, T = g.phase === 'setup' ? g.threat() : null, one = !T || T.n < 2, it = one ? 'Their catapult' : 'A catapult'; let s = '', hot = false;
-    if (T) { if (T.close) s = 'Too close for their catapult to hit you.'; else if (!T.reach) s = 'Out of their reach here.'; else if (T.loaded) { hot = !T.last; s = T.last ? `${it} is loaded, but it can't take your last shot.` : `${it} is loaded. If this shot doesn't win, it costs you one.`; } else s = `${it} is still loading. This shot is safe.`; }
+    if (T) { if (T.close) s = 'Too close for their catapult to hit you.'; else if (!T.reach) s = 'Out of their reach here.'; else if (T.loaded) { hot = !T.last; s = T.last ? `${it} is loaded, but it can't take your last shot.` : `${it} is loaded. If this shot doesn't win, it costs you one.`; } else s = `${it} is still loading, so this shot is safe. It reaches ${T.far} m.`; }
     this.peril.textContent = s; this.peril.classList.toggle('hot', hot); this.peril.style.display = s ? '' : 'none'; this.dist.danger(T && g.type !== 'ram' ? T.far : 0);
   }
   /** Name plates over their catapults. Clicking one aims at it. */
   plates(at: ([number, number] | null)[]): void {
-    const G = this.g.siege.battery?.guns ?? []; G.forEach((q, i) => { let b = this.tags[i]; if (!b) { b = this.tags[i] = h('button', { class: 'plate', onclick: () => this.host.gun(i) }); this.el.append(b); b.style.pointerEvents = 'auto'; } const p = q.alive && this.g.phase === 'setup' && !this.done ? at[i] : null; b.style.display = p ? '' : 'none'; if (!p) return; const t = q.loaded ? 'Loaded' : 'Loading'; if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `${ICON.mangonel}<span>${t}</span>`; b.setAttribute('aria-label', `Their catapult: ${t.toLowerCase()}. Aim at it.`); b.classList.toggle('hot', q.loaded); } b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; });
+    const G = this.g.siege.battery?.guns ?? []; G.forEach((q, i) => { let b = this.tags[i]; if (!b) { b = this.tags[i] = h('button', { class: 'plate', onclick: () => this.host.gun(i) }); this.el.append(b); b.style.pointerEvents = 'auto'; } const p = q.alive && this.g.phase === 'setup' && !this.done ? at[i] : null; b.style.display = p ? '' : 'none'; if (!p) return; const t = q.loaded ? 'Loaded' : q.hp < 2 ? 'Damaged' : 'Loading'; if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `${ICON.mangonel}<span>${t}</span>`; b.setAttribute('aria-label', `Their catapult: ${t.toLowerCase()}. Aim at it.`); b.classList.toggle('hot', q.loaded); } b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; });
   }
   private at = h('div', { class: 'where', role: 'status' }); private tip = h('p', { class: 'tip small' });
   /** The standing answer to "what would this hit?" */
