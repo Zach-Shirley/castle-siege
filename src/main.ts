@@ -7,7 +7,7 @@ import { Game, type Trial } from './game.ts';
 import { Hud, traceColor, type HudHost } from './ui/hud.ts';
 import { h, ICON, slider, stars } from './ui/dom.ts';
 import { Sound } from './sound.ts';
-import { load, store, type MyCastle } from './save.ts';
+import { better, load, store, type MyCastle } from './save.ts';
 import { Builder } from './ui/builder.ts';
 import { Defence, WAVES } from './defence.ts';
 import { decode, encode, ownLevel, STARTERS } from './sim/pieces.ts';
@@ -69,7 +69,7 @@ function attach(g: Game): void {
     skipping = false; live(); hud?.paint(); inset(); if (g.phase === 'setup' && tested !== g.tests) { tested = g.tests; aimed(); }
     if (g.phase === 'setup' && view.answer) { view.answer = null; hud?.tell(g.said, 7, true); }
     if (g.phase === 'setup') { if (!view.restore() && (view.mode === 'engine' || !view.userMoved)) view.look('castle'); }
-    if (g.phase === 'won') { const n = g.stars.filter(Boolean).length, o = save.levels[level.id], R = g.rout; save.levels[level.id] = { ...(n >= (o?.stars ?? 0) || o?.rev === level.rev ? level.rev ? { rev: level.rev } : {} : o?.rev ? { rev: o.rev } : {}), stars: Math.max(n, o?.stars ?? 0), shots: Math.min(g.used, o?.shots ?? 99), cost: Math.min(Math.round(g.spent), o?.cost ?? 9999), men: Math.max(R.men, o?.men ?? 0), far: Math.max(R.far, o?.far ?? 0) }; g.record_ = { men: R.men > (o?.men ?? 0), far: R.far > (o?.far ?? 0) && R.far > 0 }; store(save); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, LEVELS.indexOf(level) >= 0 && LEVELS.indexOf(level) < LEVELS.length - 1); }
+    if (g.phase === 'won') { const n = g.stars.filter(Boolean).length, o = save.levels[level.id], R = g.rout; save.levels[level.id] = better(o, { stars: n, shots: g.used, cost: Math.round(g.spent), men: R.men, far: R.far, ...(level.rev ? { rev: level.rev } : {}) }); g.record_ = { men: R.men > (o?.men ?? 0), far: R.far > (o?.far ?? 0) && R.far > 0 }; store(save); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, LEVELS.indexOf(level) >= 0 && LEVELS.indexOf(level) < LEVELS.length - 1); }
     if (g.phase === 'lost') { sound.lose(); hud?.over(true); inset(); view.ruins(); hud?.finish(g.stars, false); }
   };
 }
